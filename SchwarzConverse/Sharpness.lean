@@ -34,9 +34,22 @@ theorem exists_dualNorm_lt_eLpNorm {q : ℝ} (hq : q ∈ Icc (1 : ℝ) 2) {p : �
       dualNorm (.ofReal q) (linForm c₁ c₂) < eLpNorm (linForm c₁ c₂) p haarTorus := by
   sorry
 
+/-- The expansion of the paper: `‖-ε z₁ + (1 - ε²) z₂‖_p = 1 + (p/4 - 1) ε² + O(ε⁴)`. -/
+theorem eLpNorm_testForm_isBigO {p : ℝ} (hp : 1 ≤ p) : (fun ε : ℝ ↦
+    (eLpNorm (linForm (-ε) (1 - ε ^ 2 : ℝ)) (.ofReal p) haarTorus).toReal -
+      (1 + (p / 4 - 1) * ε ^ 2)) =O[𝓝 0] fun ε ↦ ε ^ 4 := by
+  sorry
+
 /-- **Theorem 3 (b)**: the lower bound in (3) is false for the norm of `H^p`, `4 < p ≤ ∞`. -/
 theorem theorem3_b {p : ℝ≥0∞} (hp : 4 < p) : ∃ c₁ c₂ : ℂ, (c₁, c₂) ≠ (0, 0) ∧
     dualNorm 1 (linForm c₁ c₂) / eLpNorm (linForm c₁ c₂) p haarTorus < 1 := by
+  sorry
+
+/-- The space `P₁ L^∞(𝕋²)` consists of the bounded functions with Fourier coefficients supported
+on the line `α₁ + α₂ = 1`. -/
+theorem exists_homProj_ae_eq_iff {f : UnitAddTorus (Fin 2) → ℂ} (hf : MemLp f ∞ haarTorus) :
+    (∃ h, MemLp h ∞ haarTorus ∧ homProj h =ᵐ[haarTorus] f) ↔
+      ∀ α : Fin 2 → ℤ, α 0 + α 1 ≠ 1 → mFourierCoeff f α = 0 := by
   sorry
 
 /-- The inequality (25), `‖P f‖_{H^p} ≤ ‖f‖_∞`, holds for every `f ∈ P₁ L^∞(𝕋²)` if and only if
@@ -54,11 +67,6 @@ theorem forall_eLpNorm_le_dualNorm_one_iff {p : ℝ≥0∞} :
 /-- The largest exponent is 2 for `q = 2`. -/
 theorem forall_eLpNorm_le_dualNorm_two_iff {p : ℝ≥0∞} :
     (∀ c₁ c₂ : ℂ, eLpNorm (linForm c₁ c₂) p haarTorus ≤ dualNorm 2 (linForm c₁ c₂)) ↔ p ≤ 2 := by
-  sorry
-
-/-- `‖z₁ + z₂‖_{(H^q)*} = 2 / ‖z₁ + z₂‖_{H^q}`, `1 ≤ q ≤ ∞`. -/
-theorem dualNorm_linForm_one_one {q : ℝ≥0∞} (hq : 1 ≤ q) :
-    dualNorm q (linForm 1 1) = 2 / eLpNorm (linForm 1 1) q haarTorus := by
   sorry
 
 /-- The upper bound of the question is the quotient of the norms of `z₁ + z₂`, `1 ≤ q ≤ 2`. -/

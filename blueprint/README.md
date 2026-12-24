@@ -4,14 +4,14 @@ Source: `literature/2021JMAA.pdf` (authoritative). The TeX (arXiv 2011.10967v2) 
 
 | Document | Lean modules (`SchwarzConverse/`) | Part of the paper |
 |---|---|---|
-| `A_torus_duality.md` | `Defs`, `Torus`, `Fejer`, `Duality` | Section 1 (notation), Section 2 up to (7), (23) |
+| `A_torus_duality.md` | `Defs`, `Torus`, `Fejer`, `Vanishing`, `Duality`, `Linear` | Section 1 (notation), Section 2 up to (7), (23) |
 | `B_lemmas.md` | `Binomial`, `Flip` | Lemmas 4, 5, 6, (8)–(10), (19) |
 | `C_fractions.md` | `FirstFraction`, `SecondFraction` | Lemmas 7, 8, (12)–(17), (20), the remark on `F` |
 | `D_main.md` | `Main`, `Sharpness` | Theorem 3, (21), (22), (25), the end of Section 3 |
 | `E_harmonic.md` | `Harmonic` | Theorems 1 and 2, (1), (2), the remark on `Arg` |
 
 ```
-Defs → Torus → Fejer → Duality → Flip
+Defs → Torus → Fejer, Vanishing → Duality → Linear → Flip
        Torus → Binomial → FirstFraction
 Defs → SecondFraction
 Flip, FirstFraction, SecondFraction → Main → Sharpness
@@ -25,6 +25,7 @@ Not formalized:
 * the question at the end (open in the paper): it is the definition `QuestionAt q`; the cases `q = 1, 2` are proved;
 * that the supremum (5) is attained for `p = 1` and an arbitrary polynomial `φ` (the paper only uses linear `φ`, which is proved);
 * the theorem of Marzo and Seip (24) and its failure on `𝕋²`, which the paper recalls and does not use;
+* the remark that `H¹(𝕋²)` is not reflexive (p. 4), which is not used;
 * the constant `5/(3+2√6)` that follows from the weaker theorem of Kovalev and Yang.
 
 Guides: `GUIDE_impl.md`, `GUIDE_review.md`. The statements are those of the tag `scaffold-reviewed`.

@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import SchwarzConverse.Duality
+public import SchwarzConverse.Linear
 
 /-!
 # Lemma 4, Lemma 5 and the norm of `z₁ + y z₂` in `(H⁴)*`

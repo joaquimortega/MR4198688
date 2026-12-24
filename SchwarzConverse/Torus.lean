@@ -79,6 +79,11 @@ theorem eLpNorm_linForm_ne_zero (hp : p ≠ 0) (h : (a, b) ≠ (0, 0)) :
     eLpNorm (linForm a b) p haarTorus ≠ 0 := by
   sorry
 
+/-- The norm of `a z₁ + b z₂` is a continuous function of `(a, b)`. -/
+theorem continuous_eLpNorm_linForm (hp : 1 ≤ p) :
+    Continuous fun c : ℂ × ℂ ↦ (eLpNorm (linForm c.1 c.2) p haarTorus).toReal := by
+  sorry
+
 /-- `‖a z₁ + b z₂‖₂ = (|a|² + |b|²)^{1/2}`. -/
 theorem eLpNorm_linForm_two (a b : ℂ) :
     eLpNorm (linForm a b) 2 haarTorus = .ofReal √(‖a‖ ^ 2 + ‖b‖ ^ 2) := by

@@ -27,18 +27,18 @@ theorem eLpNorm_linForm_one_rpow (hp : 0 < p) (x : ℝ) :
   sorry
 
 /-- The formula (10): `‖z₁ + x z₂‖_p^p = ∑ binom(p/2, j)² x^{2j}` for `0 ≤ x ≤ 1`. -/
-theorem hasSum_choose_sq_mul_pow (hp : 1 ≤ p) (hx : x ∈ Icc (0 : ℝ) 1) :
+theorem hasSum_choose_sq_mul_pow (hp : 0 < p) (hx : x ∈ Icc (0 : ℝ) 1) :
     HasSum (fun j : ℕ ↦ Ring.choose (p / 2) j ^ 2 * x ^ (2 * j))
       ((eLpNorm (linForm 1 x) (.ofReal p) haarTorus).toReal ^ p) := by
   sorry
 
 /-- **Lemma 6**, first equality: `‖z₁ + z₂‖_p^p = binom(p, p/2)`. -/
-theorem eLpNorm_linForm_one_one (hp : 1 ≤ p) :
+theorem eLpNorm_linForm_one_one (hp : 0 < p) :
     (eLpNorm (linForm 1 1) (.ofReal p) haarTorus).toReal ^ p = midBinom p := by
   sorry
 
 /-- **Lemma 6**, second equality: `∑ binom(p/2, j)² = binom(p, p/2)`. -/
-theorem hasSum_choose_sq (hp : 1 ≤ p) :
+theorem hasSum_choose_sq (hp : 0 < p) :
     HasSum (fun j : ℕ ↦ Ring.choose (p / 2) j ^ 2) (midBinom p) := by
   sorry
 
