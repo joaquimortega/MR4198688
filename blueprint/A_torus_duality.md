@@ -51,3 +51,8 @@ The Fejér kernel `F_N(s) = |∑_{j<N}e(js)|²/N = ∑_{|k|<N}(1-|k|/N)e(ks) ≥
 * `ae_eq_linForm_of_isRieszProj`: `isExtremal_iff` and the previous item (`g ≠ 0` because `Cφ ≠ 0`).
 * `isExtremal_one_not_linear`: `g = (1+z₁)²/2`, `|g| = |1+z₁|²/2`, `‖g‖₁ = 1`, `⟨g,z₁⟩ = 1`, and `‖z₁‖_{(H¹)*} ≤ ‖z₁‖_∞ = 1`. `ĝ(0,0) = 1/2`, so `g` is not linear.
 * `dualNorm_linForm_one_one`: `|a+b|·‖z₁+z₂‖_q/2 = ‖((a+b)/2)(z₁+z₂)‖_q ≤ ½(‖az₁+bz₂‖_q+‖bz₁+az₂‖_q) = ‖az₁+bz₂‖_q`, and equality for `a = b`; `dualNorm_linForm`.
+
+## Implementation notes
+* `Fejer.lean`: instead of the product of one-variable kernels with tent weights, the kernel is `|∑_{β ∈ [0,N]²} z^β|²/(N+1)²`
+  (the same Fejér kernel), and its coefficients are used as counting ratios, tending to 1. `eLpNorm` convergence on trigonometric
+  polynomials and density are as in the document. In A2 the kernel is private; `TauCeti` Fejér is not used.
