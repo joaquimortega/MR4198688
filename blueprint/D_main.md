@@ -16,3 +16,9 @@
 * `forall_eLpNorm_le_dualNorm_one_iff`, `…_two_iff`: `‖φ‖_{(H²)*} = ‖φ‖₂` (`⟨φ,φ⟩` and Cauchy–Schwarz), monotonicity in `p`, `exists_dualNorm_lt_eLpNorm`.
 * `dualNorm_div_eLpNorm_one_one`: Lemma 6 with `q` and `4/q`.
 * `questionAt_one`: `midBinom 1 = 4/π`, `midBinom 4 = 6`. `questionAt_two`: `midBinom 2 = 2`; both quotients are 1.
+
+## Implementation notes
+* `Sharpness`: `r = (1 - 1/q)⁻¹` in `ℝ≥0∞` gives `r = ∞` at `q = 1`, and the copied test function is stated for `ε ∈ [0,1)`; so the cases `q = 1` and `ε = 0` need no separate argument.
+* The Fourier coefficients of `(1 - ε z)^{-ϱ}` come from Mathlib's binomial series, integrated term by term; only those of index `-1, 0, 1` are used. The coefficients of `z₂ k(z₁ conj z₂)` come from the change of variables `(s, u) ↦ (s + u, u)`.
+* The uniqueness of Fourier coefficients is that of Tau Ceti (`Integrable.ae_eq_of_forall_mFourierCoeff_eq`, stated for `volume`, rewritten to `haarTorus`).
+* `questionAt_two` and `forall_eLpNorm_le_dualNorm_two_iff` use the private lemma `‖φ‖_{(H²)*} = ‖φ‖₂`.
