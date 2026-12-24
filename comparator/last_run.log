@@ -1,0 +1,79 @@
+Resolving dependencies
+Building SchwarzConverseChallenge
+⚠ [18399/18401] Replayed SchwarzConverseChallenge
+warning: SchwarzConverseChallenge.lean:247:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:276:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:307:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:335:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:340:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:346:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:351:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:356:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:362:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:369:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:399:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:404:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:409:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:415:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:420:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:425:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:430:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:437:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:444:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:472:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:478:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:484:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:489:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:494:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:499:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:503:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:528:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:532:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:536:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:541:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:547:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:553:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:560:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:566:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:593:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:600:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:606:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:613:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:618:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:624:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:629:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:654:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:660:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:666:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:692:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:699:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:706:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:712:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:718:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:745:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:773:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:780:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:786:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:792:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:799:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:805:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:810:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:815:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:821:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:825:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:853:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:858:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:863:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:869:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:876:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:883:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:889:8: declaration uses `sorry`
+warning: SchwarzConverseChallenge.lean:894:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, SchwarzConverse.eLpNorm_linForm_four, SchwarzConverse.isRieszProj_iff_orthogonal, SchwarzConverse.MemHardy.ae_ne_zero, SchwarzConverse.exists_strongDual_eNorm_eq, SchwarzConverse.eNorm_pairing_le, SchwarzConverse.dualNorm_le_eLpNorm, SchwarzConverse.exists_isRieszProj_eLpNorm_eq, SchwarzConverse.isLeast_dualNorm_one, SchwarzConverse.exists_isExtremal, SchwarzConverse.isExtremal_iff, SchwarzConverse.eLpNorm_homProj_le, SchwarzConverse.mFourierCoeff_homProj, SchwarzConverse.MemHardy.homProj_ae_eq, SchwarzConverse.dualNorm_linForm, SchwarzConverse.exists_isExtremal_linForm, SchwarzConverse.IsExtremal.ae_eq_linForm, SchwarzConverse.ae_eq_linForm_of_isRieszProj, SchwarzConverse.isExtremal_one_not_linear, SchwarzConverse.dualNorm_linForm_one_one, SchwarzConverse.eLpNorm_linForm_one_rpow, SchwarzConverse.hasSum_choose_sq_mul_pow, SchwarzConverse.eLpNorm_linForm_one_one, SchwarzConverse.hasSum_choose_sq, SchwarzConverse.hasSum_choose_sq_mul, SchwarzConverse.midBinom_one, SchwarzConverse.eLpNorm_one_linForm_one_one, SchwarzConverse.strictMonoOn_yOf, SchwarzConverse.bijOn_yOf, SchwarzConverse.existsUnique_yOf_eq, SchwarzConverse.isRieszProj_norm_sq_mul, SchwarzConverse.dualNorm_four_yOf, SchwarzConverse.lemma4, SchwarzConverse.lemma4_exists_eq_iInf, SchwarzConverse.lemma4_exists_eq_iSup, SchwarzConverse.lemma7, SchwarzConverse.lemma7_strict, SchwarzConverse.polyF_div_mem_Icc, SchwarzConverse.eLpNorm_one_le_polyF, SchwarzConverse.eLpNorm_one_le_kovalevYang, SchwarzConverse.kovalevYang_le_polyF_iff, SchwarzConverse.not_monotoneOn_kovalevYang, SchwarzConverse.exists_polynomial_R₁, SchwarzConverse.exists_polynomial_R₂, SchwarzConverse.lemma8, SchwarzConverse.dualNorm_four_div_mem_Icc, SchwarzConverse.theorem3, SchwarzConverse.theorem3_upper_eq, SchwarzConverse.theorem3_a, SchwarzConverse.upperConst_mem_Ioo, SchwarzConverse.dualNorm_testForm_le, SchwarzConverse.exists_dualNorm_lt_eLpNorm, SchwarzConverse.eLpNorm_testForm_isBigO, SchwarzConverse.theorem3_b, SchwarzConverse.exists_homProj_ae_eq_iff, SchwarzConverse.rieszProj_contractive_iff, SchwarzConverse.forall_eLpNorm_le_dualNorm_one_iff, SchwarzConverse.forall_eLpNorm_le_dualNorm_two_iff, SchwarzConverse.dualNorm_div_eLpNorm_one_one, SchwarzConverse.questionAt_one, SchwarzConverse.questionAt_two, SchwarzConverse.isWirtingerPair_iff, SchwarzConverse.IsWirtingerPair.add_norm_le, SchwarzConverse.theorem2, SchwarzConverse.conditions_iff_of_norm_eq, SchwarzConverse.harmonicOnNhd_arg, SchwarzConverse.mapsTo_arg_iff, SchwarzConverse.two_div_pi_le_of_necessary, SchwarzConverse.le_two_div_pi_of_sufficient, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from SchwarzConverseChallenge
+Building SchwarzConverseSolution
+Build completed successfully (20422 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, SchwarzConverse.eLpNorm_linForm_four, SchwarzConverse.isRieszProj_iff_orthogonal, SchwarzConverse.MemHardy.ae_ne_zero, SchwarzConverse.exists_strongDual_eNorm_eq, SchwarzConverse.eNorm_pairing_le, SchwarzConverse.dualNorm_le_eLpNorm, SchwarzConverse.exists_isRieszProj_eLpNorm_eq, SchwarzConverse.isLeast_dualNorm_one, SchwarzConverse.exists_isExtremal, SchwarzConverse.isExtremal_iff, SchwarzConverse.eLpNorm_homProj_le, SchwarzConverse.mFourierCoeff_homProj, SchwarzConverse.MemHardy.homProj_ae_eq, SchwarzConverse.dualNorm_linForm, SchwarzConverse.exists_isExtremal_linForm, SchwarzConverse.IsExtremal.ae_eq_linForm, SchwarzConverse.ae_eq_linForm_of_isRieszProj, SchwarzConverse.isExtremal_one_not_linear, SchwarzConverse.dualNorm_linForm_one_one, SchwarzConverse.eLpNorm_linForm_one_rpow, SchwarzConverse.hasSum_choose_sq_mul_pow, SchwarzConverse.eLpNorm_linForm_one_one, SchwarzConverse.hasSum_choose_sq, SchwarzConverse.hasSum_choose_sq_mul, SchwarzConverse.midBinom_one, SchwarzConverse.eLpNorm_one_linForm_one_one, SchwarzConverse.strictMonoOn_yOf, SchwarzConverse.bijOn_yOf, SchwarzConverse.existsUnique_yOf_eq, SchwarzConverse.isRieszProj_norm_sq_mul, SchwarzConverse.dualNorm_four_yOf, SchwarzConverse.lemma4, SchwarzConverse.lemma4_exists_eq_iInf, SchwarzConverse.lemma4_exists_eq_iSup, SchwarzConverse.lemma7, SchwarzConverse.lemma7_strict, SchwarzConverse.polyF_div_mem_Icc, SchwarzConverse.eLpNorm_one_le_polyF, SchwarzConverse.eLpNorm_one_le_kovalevYang, SchwarzConverse.kovalevYang_le_polyF_iff, SchwarzConverse.not_monotoneOn_kovalevYang, SchwarzConverse.exists_polynomial_R₁, SchwarzConverse.exists_polynomial_R₂, SchwarzConverse.lemma8, SchwarzConverse.dualNorm_four_div_mem_Icc, SchwarzConverse.theorem3, SchwarzConverse.theorem3_upper_eq, SchwarzConverse.theorem3_a, SchwarzConverse.upperConst_mem_Ioo, SchwarzConverse.dualNorm_testForm_le, SchwarzConverse.exists_dualNorm_lt_eLpNorm, SchwarzConverse.eLpNorm_testForm_isBigO, SchwarzConverse.theorem3_b, SchwarzConverse.exists_homProj_ae_eq_iff, SchwarzConverse.rieszProj_contractive_iff, SchwarzConverse.forall_eLpNorm_le_dualNorm_one_iff, SchwarzConverse.forall_eLpNorm_le_dualNorm_two_iff, SchwarzConverse.dualNorm_div_eLpNorm_one_one, SchwarzConverse.questionAt_one, SchwarzConverse.questionAt_two, SchwarzConverse.isWirtingerPair_iff, SchwarzConverse.IsWirtingerPair.add_norm_le, SchwarzConverse.theorem2, SchwarzConverse.conditions_iff_of_norm_eq, SchwarzConverse.harmonicOnNhd_arg, SchwarzConverse.mapsTo_arg_iff, SchwarzConverse.two_div_pi_le_of_necessary, SchwarzConverse.le_two_div_pi_of_sufficient, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from SchwarzConverseSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!

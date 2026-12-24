@@ -19,7 +19,6 @@ The formulas (9) and (10) and the three equalities of Lemma 6.
   `p ≥ 1` as in the paper.
 * The derivative of Lemma 6 at `x = 1` is taken as a limit as `x ↑ 1`, both for the integral and
   for the series (`hasSum_of_hasSum_mul_pow`).
-* NOTEBOOK: the middle term of (9) in the paper has the exponent `2 / p`; it must be `p / 2`.
 -/
 
 open MeasureTheory Set Filter Topology AddCircle UnitAddTorus

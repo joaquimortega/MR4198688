@@ -34,8 +34,8 @@ O. F. Brevig, J. Ortega-Cerdà, K. Seip, J. Math. Anal. Appl. 497 (2021), 124908
 * The upper bound in Theorem 3 is evaluated at `z₁+z₂` with `‖z₁+z₂‖_{(H¹)*} = 2/‖z₁+z₂‖_{H¹}` (see 17).
 * Two inequalities from (10) replace the expansion `1+(p/4-1)ε²+O(ε⁴)` in the proof of (b); the expansion is proved too (`eLpNorm_testForm_isBigO`).
 * Lemma 4: the duality of the finite-dimensional spaces `H₁^p` is made explicit with the norming functions `|f|^{p-2}f` instead of the reflexivity.
-* Lemma 7: that `-Σ₁/Σ₁'` is increasing is used in the same way as in the paper.
-* The computer algebra in Lemma 8 is replaced by a computation checked by Lean.
+* Lemma 7: the paper proves that the function whose maximum is `5/768` is increasing on `(0,1]`; the formal proof only uses that its values on `(0,1)` are smaller than the value at `1`. The factors are compared one by one, as in the paper.
+* The computer algebra in Lemma 8 (Maple and Mathematica in the paper) is replaced by a computation with integer coefficients checked by the Lean kernel.
 * The inequality `‖φ_y‖₁ ≤ F̃(y)` of Kovalev and Yang, quoted in the remark of p. 8, is proved.
 
 ## The question at the end

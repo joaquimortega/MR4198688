@@ -19,8 +19,9 @@ All the numbered results of the paper with complete proofs: no `sorry`, no axiom
 | Paper | Lean | File |
 |---|---|---|
 | Theorem 1 (Kovalev–Yang), quoted in the paper | `isWirtingerPair_iff` | `Harmonic.lean` |
-| Theorem 2; (1) and (2) for `\|α\| = \|β\|`; the map `(2/π) Arg((1+z)/(1-z))` | `theorem2`, `conditions_iff_of_norm_eq`, `harmonicOnNhd_arg`, `mapsTo_arg_iff`, `two_div_pi_le_of_necessary`, `le_two_div_pi_of_sufficient` | `Harmonic.lean` |
+| Theorem 2; (1) and (2) for `\|α\| = \|β\|`; the map `c Arg((i-z)/(i+z))` | `theorem2`, `conditions_iff_of_norm_eq`, `harmonicOnNhd_arg`, `mapsTo_arg_iff`, `two_div_pi_le_of_necessary`, `le_two_div_pi_of_sufficient` | `Harmonic.lean` |
 | Theorem 3 (a), the case of equality `z₁ + z₂`, the constant | `theorem3`, `theorem3_a`, `theorem3_upper_eq`, `upperConst_mem_Ioo` | `Main.lean` |
+| (22)–(23), the test function `ψ` of the proof of (b) | `dualNorm_testForm_le` | `TestFunction.lean` |
 | Theorem 3 (b): the exponent 4 is optimal; the expansion of the norm | `theorem3_b`, `eLpNorm_testForm_isBigO` | `Sharpness.lean` |
 | (4)–(6), (23): duality, extremal functions and the Riesz projection | `isLeast_dualNorm_one`, `exists_isExtremal`, `isExtremal_iff` | `Duality.lean` |
 | (7) and the reduction to linear functions | `eLpNorm_homProj_le`, `mFourierCoeff_homProj`, `IsExtremal.ae_eq_linForm`, `exists_isExtremal_linForm` | `Linear.lean` |
@@ -57,10 +58,10 @@ Not formalized: some remarks that the paper does not use, among them the theorem
 
 ## Checks
 
-- [comparator](https://github.com/leanprover/comparator) checks the @T@ main theorems. `SchwarzConverseChallenge.lean` states them with Mathlib only. See [`comparator/README.md`](comparator/README.md) and the log `comparator/last_run.log`.
+- [comparator](https://github.com/leanprover/comparator) checks the 68 main theorems. `SchwarzConverseChallenge.lean` states them with Mathlib only. See [`comparator/README.md`](comparator/README.md) and the log `comparator/last_run.log`.
 - `lake build` gives no warning in `SchwarzConverse/` (Mathlib standard linter set) and `#lint` finds nothing. See [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
 - The axioms of all the theorems of `SchwarzConverse/` are `propext`, `Classical.choice` and `Quot.sound`.
-- `SchwarzConverse/` has @F@ files and about @L@ lines.
+- `SchwarzConverse/` has 16 files and about 6450 lines.
 
 ## Building
 

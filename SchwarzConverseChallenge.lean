@@ -197,41 +197,28 @@ namespace SchwarzConverse
 
 variable {p q : ℝ≥0∞} {f g ψ φ : UnitAddTorus (Fin 2) → ℂ}
 
-private lemma coeff_def (f : UnitAddTorus (Fin 2) → ℂ) (α : Fin 2 → ℤ) :
-    mFourierCoeff f α = ∫ t, mFourier (-α) t * f t ∂haarTorus := rfl
-
-private lemma coeff_congr (h : f =ᵐ[haarTorus] g) (α : Fin 2 → ℤ) :
-    mFourierCoeff f α = mFourierCoeff g α := by
-  rw [coeff_def, coeff_def]
-  exact integral_congr_ae (h.mono fun t ht ↦ by simp only [ht])
-
-private lemma integrable_mFourier_mul (hf : Integrable f haarTorus) (α : Fin 2 → ℤ) :
-    Integrable (fun t ↦ mFourier α t * f t) haarTorus :=
-  hf.bdd_mul (c := 1) (mFourier α).continuous.aestronglyMeasurable
-    (.of_forall fun t ↦ (mFourier α).norm_coe_le_norm t |>.trans mFourier_norm.le)
-
-private lemma memHardy_congr (hf : MemHardy p f) (h : f =ᵐ[haarTorus] g) : MemHardy p g :=
-  ⟨hf.memLp.ae_eq h, fun α hα ↦ (coeff_congr h α) ▸ hf.coeff_eq_zero α hα⟩
-
 /-- `H^p(𝕋²)` as a subspace of `L^p(𝕋²)`. -/
 def hardySubmodule (p : ℝ≥0∞) [Fact (1 ≤ p)] : Submodule ℂ (Lp ℂ p haarTorus) where
   carrier := {f | MemHardy p f}
-  add_mem' := by
-    intro f g hf hg
-    have h1 : 1 ≤ p := Fact.out
-    refine memHardy_congr ⟨hf.memLp.add hg.memLp, fun α hα ↦ ?_⟩ (Lp.coeFn_add f g).symm
-    simp only [coeff_def, Pi.add_apply, mul_add]
-    rw [integral_add (integrable_mFourier_mul (hf.memLp.integrable h1) _)
-      (integrable_mFourier_mul (hg.memLp.integrable h1) _), ← coeff_def, ← coeff_def,
-      hf.coeff_eq_zero α hα, hg.coeff_eq_zero α hα, add_zero]
-  zero_mem' := by
-    refine memHardy_congr ⟨MemLp.zero, fun α _ ↦ ?_⟩ (Lp.coeFn_zero ℂ p haarTorus).symm
-    simp [coeff_def]
-  smul_mem' := by
-    intro c f hf
-    refine memHardy_congr ⟨hf.memLp.const_smul c, fun α hα ↦ ?_⟩ (Lp.coeFn_smul c f).symm
-    simp only [coeff_def, Pi.smul_apply, smul_eq_mul, mul_left_comm _ c]
-    rw [integral_const_mul, ← coeff_def, hf.coeff_eq_zero α hα, mul_zero]
+  add_mem' {f g} hf hg := ⟨Lp.memLp _, fun α hα ↦ by
+    have hi (k : Lp ℂ p haarTorus) : Integrable (fun t ↦ mFourier (-α) t • k t) haarTorus :=
+      ((Lp.memLp k).integrable Fact.out).bdd_mul (mFourier (-α)).continuous.aestronglyMeasurable
+        (.of_forall (mFourier (-α)).norm_coe_le_norm)
+    change ∫ t, mFourier (-α) t • (f + g) t ∂haarTorus = 0
+    rw [integral_congr_ae (g := fun t ↦ mFourier (-α) t • f t + mFourier (-α) t • g t)
+      ((Lp.coeFn_add f g).mono fun t ht ↦ by simp only [ht, Pi.add_apply, smul_add]),
+      integral_add (hi f) (hi g)]
+    exact (congr_arg₂ (· + ·) (hf.coeff_eq_zero α hα) (hg.coeff_eq_zero α hα)).trans
+      (add_zero 0)⟩
+  zero_mem' := ⟨Lp.memLp _, fun α _ ↦ integral_eq_zero_of_ae
+    ((Lp.coeFn_zero ℂ p haarTorus).mono fun t ht ↦ by
+      simp only [ht, Pi.zero_apply, smul_zero])⟩
+  smul_mem' c f hf := ⟨Lp.memLp _, fun α hα ↦ by
+    change ∫ t, mFourier (-α) t • (c • f) t ∂haarTorus = 0
+    rw [integral_congr_ae (g := fun t ↦ c • mFourier (-α) t • f t)
+      ((Lp.coeFn_smul c f).mono fun t ht ↦ by
+        simp only [ht, Pi.smul_apply, smul_comm c]), integral_smul]
+    exact (congr_arg (c • ·) (hf.coeff_eq_zero α hα)).trans (smul_zero c)⟩
 
 end SchwarzConverse
 
@@ -738,7 +725,7 @@ end
 end
 
 run_cmd do
-  let source := `SchwarzConverse.Sharpness
+  let source := `SchwarzConverse.TestFunction
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
@@ -759,6 +746,27 @@ theorem dualNorm_testForm_le {q ε : ℝ} (hq : 1 ≤ q) (hε : ε ∈ Ico (0 : 
     dualNorm (.ofReal q) (linForm (-ε) (1 - (2 / q - 1) * ε ^ 2 : ℝ)) ≤
       .ofReal ((1 + ε ^ 2) ^ (1 - 1 / q)) := by
   sorry
+
+end SchwarzConverse
+
+end
+
+end
+
+run_cmd do
+  let source := `SchwarzConverse.Sharpness
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Set Filter Topology AddCircle UnitAddTorus
+
+open scoped ENNReal NNReal Real ComplexConjugate
+
+public section
+
+namespace SchwarzConverse
 
 /-- The necessary condition `p ≤ 4/q` (the paper prints `p ≥ 4/q`): for `1 ≤ q ≤ 2` and
 `p > 4/q` the inequality `‖φ‖_{H^p} ≤ ‖φ‖_{(H^q)*}` fails for some linear `φ`. -/

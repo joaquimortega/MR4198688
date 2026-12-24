@@ -5,7 +5,7 @@
 
 | File | Role |
 |---|---|
-| `../SchwarzConverseChallenge.lean` | **The self-contained file with the main results**: imports only `Mathlib`, contains the definitions (copied from `SchwarzConverse/Defs.lean`) and the @T@ statements with `sorry`. Generated. |
+| `../SchwarzConverseChallenge.lean` | **The self-contained file with the main results**: imports only `Mathlib`, contains the definitions (copied from `SchwarzConverse/Defs.lean`) and the 68 statements with `sorry`. Generated. |
 | `../SchwarzConverseSolution.lean` | Imports the project. |
 | `challenge.json` | Input of the generator. |
 | `config.json`, `last_run.log` | Configuration (generated) and log of the last run. |
@@ -17,7 +17,7 @@ scripts/check_constants.sh
 scripts/run_comparator.sh
 ```
 
-The third command is a quick comparison of the constants of the two files. The last one runs all the theorems together (12 GB of memory, about @M@ minutes). `scripts/KernelProfile.lean` finds the proofs that are expensive for the kernel.
+The third command is a quick comparison of the constants of the two files. The last one runs all the theorems together (12 GB of memory, 4 to 8 minutes). `scripts/KernelProfile.lean` finds the proofs that are expensive for the kernel.
 `lake comparator` needs `bubblewrap`; the wrapper `scripts/bwrap-pkgs` is only needed when `.lake/packages` has symbolic links to directories outside the project.
 
 **What is not in the list.** The lemmas that prepare these theorems: the norms and the Fourier coefficients of the linear functions, the Fejér means on the torus, the bounded functionals given by the pairing. They are checked by Lean with the rest of the project.

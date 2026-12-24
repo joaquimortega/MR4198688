@@ -1,0 +1,525 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "A converse to the Schwarz lemma for planar harmonic maps (Brevig, Ortega-Cerdà, Seip 2021)"
+  description: >-
+    A Lean 4 / Mathlib / Tau Ceti formalization of O. F. Brevig, J. Ortega-Cerdà, K. Seip, "A converse to the
+    Schwarz lemma for planar harmonic maps", J. Math. Anal. Appl. 497 (2021), 124908 (MR4198688).
+
+    Proved here: all the numbered results of the paper: the sharp comparison between the norm of
+    c1 z1 + c2 z2 as a functional on H^1 of the two-dimensional torus and its H^4 norm (Theorem 3), the
+    optimality of the exponent 4, the sufficient condition for the Wirtinger derivatives at the origin of the
+    harmonic self-maps of the disc (Theorem 2), and all the lemmas. The theorem of Kovalev and Yang that the
+    paper quotes (Theorem 1) is proved too. There is no literature hypothesis.
+
+    Not proved here: the open question at the end of the paper for 1 < q < 2 (a definition in Lean, proved for
+    q = 1 and q = 2), and some remarks that the paper does not use (blueprint/README.md).
+
+    Techniques. The proofs are those of the paper. The computer algebra in Lemma 8 (polynomials of degree 46
+    and 48) is checked by the Lean kernel with lists of integer coefficients.
+
+    The formalization was directed by one of the authors of the paper. NOTEBOOK.md records the corrections,
+    clarifications and simplifications; a corrected version of the paper is fixed/schwarz_converse_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "A converse to the Schwarz lemma for planar harmonic maps"
+    authors: ["Ole Fredrik Brevig", "Joaquim Ortega-Cerdà", "Kristian Seip"]
+    id: "doi:10.1016/j.jmaa.2020.124908"
+    type: "article"
+    location: "Sections 1-3"
+    relationship: "formalizes"
+    note: >-
+      The journal version is authoritative except for the errors recorded in NOTEBOOK.md. The same text is
+      arXiv:2011.10967v2.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: "Lake dependency (commit b1f62893)."
+  - id: "https://github.com/joaquimortega/MR3858278"
+    relationship: "builds-on"
+    note: "Some lemmas on the circle are adapted from it (stated in the files)."
+
+classification:
+  arxiv: ["math.CV", "math.FA"]
+  msc2020: ["31A05", "30H10", "42B30"]
+
+status:
+  scope: >-
+    Proved: all the numbered results of the paper, and the quoted Theorem 1. About 6450 lines in
+    SchwarzConverse/ (16 files). No sorry, axiom or native_decide; no linter warning with the
+    Mathlib standard set; 68 main theorems checked by lake comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "SchwarzConverse.eLpNorm_linForm_four"
+      file: "SchwarzConverse/Torus.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.isRieszProj_iff_orthogonal"
+      file: "SchwarzConverse/Fejer.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.MemHardy.ae_ne_zero"
+      file: "SchwarzConverse/Vanishing.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.exists_strongDual_eNorm_eq"
+      file: "SchwarzConverse/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.eNorm_pairing_le"
+      file: "SchwarzConverse/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.dualNorm_le_eLpNorm"
+      file: "SchwarzConverse/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.exists_isRieszProj_eLpNorm_eq"
+      file: "SchwarzConverse/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.isLeast_dualNorm_one"
+      file: "SchwarzConverse/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.exists_isExtremal"
+      file: "SchwarzConverse/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.isExtremal_iff"
+      file: "SchwarzConverse/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.eLpNorm_homProj_le"
+      file: "SchwarzConverse/Linear.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.mFourierCoeff_homProj"
+      file: "SchwarzConverse/Linear.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.MemHardy.homProj_ae_eq"
+      file: "SchwarzConverse/Linear.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.dualNorm_linForm"
+      file: "SchwarzConverse/Linear.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.exists_isExtremal_linForm"
+      file: "SchwarzConverse/Linear.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.IsExtremal.ae_eq_linForm"
+      file: "SchwarzConverse/Linear.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.ae_eq_linForm_of_isRieszProj"
+      file: "SchwarzConverse/Linear.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.isExtremal_one_not_linear"
+      file: "SchwarzConverse/Linear.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.dualNorm_linForm_one_one"
+      file: "SchwarzConverse/Linear.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.eLpNorm_linForm_one_rpow"
+      file: "SchwarzConverse/Binomial.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.hasSum_choose_sq_mul_pow"
+      file: "SchwarzConverse/Binomial.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.eLpNorm_linForm_one_one"
+      file: "SchwarzConverse/Binomial.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.hasSum_choose_sq"
+      file: "SchwarzConverse/Binomial.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.hasSum_choose_sq_mul"
+      file: "SchwarzConverse/Binomial.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.midBinom_one"
+      file: "SchwarzConverse/Binomial.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.eLpNorm_one_linForm_one_one"
+      file: "SchwarzConverse/Binomial.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.strictMonoOn_yOf"
+      file: "SchwarzConverse/Flip.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.bijOn_yOf"
+      file: "SchwarzConverse/Flip.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.existsUnique_yOf_eq"
+      file: "SchwarzConverse/Flip.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.isRieszProj_norm_sq_mul"
+      file: "SchwarzConverse/Flip.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.dualNorm_four_yOf"
+      file: "SchwarzConverse/Flip.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.lemma4"
+      file: "SchwarzConverse/Flip.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.lemma4_exists_eq_iInf"
+      file: "SchwarzConverse/Flip.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.lemma4_exists_eq_iSup"
+      file: "SchwarzConverse/Flip.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.lemma7"
+      file: "SchwarzConverse/FirstFraction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.lemma7_strict"
+      file: "SchwarzConverse/FirstFraction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.polyF_div_mem_Icc"
+      file: "SchwarzConverse/FirstFraction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.eLpNorm_one_le_polyF"
+      file: "SchwarzConverse/FirstFraction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.eLpNorm_one_le_kovalevYang"
+      file: "SchwarzConverse/FirstFraction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.kovalevYang_le_polyF_iff"
+      file: "SchwarzConverse/FirstFraction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.not_monotoneOn_kovalevYang"
+      file: "SchwarzConverse/FirstFraction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.exists_polynomial_R₁"
+      file: "SchwarzConverse/SecondFraction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.exists_polynomial_R₂"
+      file: "SchwarzConverse/SecondFraction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.lemma8"
+      file: "SchwarzConverse/SecondFraction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.dualNorm_four_div_mem_Icc"
+      file: "SchwarzConverse/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.theorem3"
+      file: "SchwarzConverse/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.theorem3_upper_eq"
+      file: "SchwarzConverse/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.theorem3_a"
+      file: "SchwarzConverse/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.upperConst_mem_Ioo"
+      file: "SchwarzConverse/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.dualNorm_testForm_le"
+      file: "SchwarzConverse/TestFunction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.exists_dualNorm_lt_eLpNorm"
+      file: "SchwarzConverse/Sharpness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.eLpNorm_testForm_isBigO"
+      file: "SchwarzConverse/Sharpness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.theorem3_b"
+      file: "SchwarzConverse/Sharpness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.exists_homProj_ae_eq_iff"
+      file: "SchwarzConverse/Sharpness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.rieszProj_contractive_iff"
+      file: "SchwarzConverse/Sharpness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.forall_eLpNorm_le_dualNorm_one_iff"
+      file: "SchwarzConverse/Sharpness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.forall_eLpNorm_le_dualNorm_two_iff"
+      file: "SchwarzConverse/Sharpness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.dualNorm_div_eLpNorm_one_one"
+      file: "SchwarzConverse/Sharpness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.questionAt_one"
+      file: "SchwarzConverse/Sharpness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.questionAt_two"
+      file: "SchwarzConverse/Sharpness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.isWirtingerPair_iff"
+      file: "SchwarzConverse/Harmonic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.IsWirtingerPair.add_norm_le"
+      file: "SchwarzConverse/Harmonic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.theorem2"
+      file: "SchwarzConverse/Harmonic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.conditions_iff_of_norm_eq"
+      file: "SchwarzConverse/Harmonic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.harmonicOnNhd_arg"
+      file: "SchwarzConverse/Harmonic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.mapsTo_arg_iff"
+      file: "SchwarzConverse/Harmonic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.two_div_pi_le_of_necessary"
+      file: "SchwarzConverse/Harmonic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "SchwarzConverse.le_two_div_pi_of_sufficient"
+      file: "SchwarzConverse/Harmonic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: design, definitions, statements, proof documents, merging, the corrected paper.
+        Three independent referee agents reviewed definitions, statements and proof documents before the
+        implementation. Each agent worked in its own git worktree with a memory-capped build wrapper; a script
+        checked at every merge that no reviewed statement changed.
+      cost:
+        wall_time: "about 1.5 hours of work"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers: proofs of the reviewed scaffold from the proof documents."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    The torus is UnitAddTorus (Fin 2) with its Haar measure of mass 1. The norm of the functional is a supremum
+    in the extended non-negative reals. The Riesz projection is read on the Fourier coefficients. The extremal
+    functions are linear only for p > 1; for p = 1 the statement of the paper is false and a linear extremal
+    function is constructed. Lemma 4 uses explicit norming functions instead of reflexivity. NOTEBOOK.md has the
+    details.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent Claude Opus 5.6 referee agents (reviews/rv1–rv3)"
+  notes: >-
+    The definitions, the statements and the proof documents were reviewed before the implementation. The main
+    statements are checked by lake comparator against the self-contained SchwarzConverseChallenge.lean.
+
+alignment:
+  namespace: "SchwarzConverse"
+  note: "Definitions: SchwarzConverse/Defs.lean. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.

@@ -30,4 +30,4 @@ Not formalized:
 * the remark that `H¹(𝕋²)` is not reflexive (p. 4), which is not used;
 * the constant `5/(3+2√6)` that follows from the weaker theorem of Kovalev and Yang.
 
-Guides: `GUIDE_impl.md`, `GUIDE_review.md`. The statements are those of the tag `scaffold-reviewed`.
+Guides: `GUIDE_impl.md`, `GUIDE_review.md`, `GUIDE_quality.md`. Quality pass: `QUALITY_PASS.md`. The statements are those of the tag `scaffold-reviewed`.
