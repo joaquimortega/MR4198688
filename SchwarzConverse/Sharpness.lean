@@ -28,7 +28,8 @@ theorem dualNorm_testForm_le {q ε : ℝ} (hq : 1 ≤ q) (hε : ε ∈ Ico (0 : 
 
 /-- The necessary condition `p ≤ 4/q` (the paper prints `p ≥ 4/q`): for `1 ≤ q ≤ 2` and
 `p > 4/q` the inequality `‖φ‖_{H^p} ≤ ‖φ‖_{(H^q)*}` fails for some linear `φ`. -/
-theorem exists_dualNorm_lt_eLpNorm {q : ℝ} (hq : q ∈ Icc (1 : ℝ) 2) {p : ℝ≥0∞} (hp : .ofReal (4 / q) < p) :
+theorem exists_dualNorm_lt_eLpNorm {q : ℝ} (hq : q ∈ Icc (1 : ℝ) 2) {p : ℝ≥0∞}
+    (hp : .ofReal (4 / q) < p) :
     ∃ c₁ c₂ : ℂ, (c₁, c₂) ≠ (0, 0) ∧
       dualNorm (.ofReal q) (linForm c₁ c₂) < eLpNorm (linForm c₁ c₂) p haarTorus := by
   sorry
