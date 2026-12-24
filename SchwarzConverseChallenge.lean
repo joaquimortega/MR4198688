@@ -197,15 +197,41 @@ namespace SchwarzConverse
 
 variable {p q : ℝ≥0∞} {f g ψ φ : UnitAddTorus (Fin 2) → ℂ}
 
+private lemma coeff_def (f : UnitAddTorus (Fin 2) → ℂ) (α : Fin 2 → ℤ) :
+    mFourierCoeff f α = ∫ t, mFourier (-α) t * f t ∂haarTorus := rfl
+
+private lemma coeff_congr (h : f =ᵐ[haarTorus] g) (α : Fin 2 → ℤ) :
+    mFourierCoeff f α = mFourierCoeff g α := by
+  rw [coeff_def, coeff_def]
+  exact integral_congr_ae (h.mono fun t ht ↦ by simp only [ht])
+
+private lemma integrable_mFourier_mul (hf : Integrable f haarTorus) (α : Fin 2 → ℤ) :
+    Integrable (fun t ↦ mFourier α t * f t) haarTorus :=
+  hf.bdd_mul (c := 1) (mFourier α).continuous.aestronglyMeasurable
+    (.of_forall fun t ↦ (mFourier α).norm_coe_le_norm t |>.trans mFourier_norm.le)
+
+private lemma memHardy_congr (hf : MemHardy p f) (h : f =ᵐ[haarTorus] g) : MemHardy p g :=
+  ⟨hf.memLp.ae_eq h, fun α hα ↦ (coeff_congr h α) ▸ hf.coeff_eq_zero α hα⟩
+
 /-- `H^p(𝕋²)` as a subspace of `L^p(𝕋²)`. -/
 def hardySubmodule (p : ℝ≥0∞) [Fact (1 ≤ p)] : Submodule ℂ (Lp ℂ p haarTorus) where
   carrier := {f | MemHardy p f}
   add_mem' := by
-    sorry
+    intro f g hf hg
+    have h1 : 1 ≤ p := Fact.out
+    refine memHardy_congr ⟨hf.memLp.add hg.memLp, fun α hα ↦ ?_⟩ (Lp.coeFn_add f g).symm
+    simp only [coeff_def, Pi.add_apply, mul_add]
+    rw [integral_add (integrable_mFourier_mul (hf.memLp.integrable h1) _)
+      (integrable_mFourier_mul (hg.memLp.integrable h1) _), ← coeff_def, ← coeff_def,
+      hf.coeff_eq_zero α hα, hg.coeff_eq_zero α hα, add_zero]
   zero_mem' := by
-    sorry
+    refine memHardy_congr ⟨MemLp.zero, fun α _ ↦ ?_⟩ (Lp.coeFn_zero ℂ p haarTorus).symm
+    simp [coeff_def]
   smul_mem' := by
-    sorry
+    intro c f hf
+    refine memHardy_congr ⟨hf.memLp.const_smul c, fun α hα ↦ ?_⟩ (Lp.coeFn_smul c f).symm
+    simp only [coeff_def, Pi.smul_apply, smul_eq_mul, mul_left_comm _ c]
+    rw [integral_const_mul, ← coeff_def, hf.coeff_eq_zero α hα, mul_zero]
 
 end SchwarzConverse
 
@@ -285,6 +311,10 @@ public section
 
 namespace SchwarzConverse
 
+variable {v w : UnitAddCircle → ℂ} {z : ℂ} {ρ : ℝ}
+
+variable {u : UnitAddCircle → ℂ}
+
 /-- A function of `H^p(𝕋²)`, `p ≥ 1`, that is not zero almost everywhere is different from zero
 almost everywhere. -/
 theorem MemHardy.ae_ne_zero {p : ℝ≥0∞} {f : UnitAddTorus (Fin 2) → ℂ} (hp : 1 ≤ p)
@@ -314,15 +344,15 @@ namespace SchwarzConverse
 
 variable {p q : ℝ≥0∞} {f g ψ φ : UnitAddTorus (Fin 2) → ℂ}
 
+/-- `|⟨f, φ⟩| ≤ ‖φ‖_{(H^p)*} ‖f‖_p`. -/
+theorem eNorm_pairing_le (hp : 1 ≤ p) (hf : MemHardy p f) (φ : UnitAddTorus (Fin 2) → ℂ) :
+    ‖pairing f φ‖ₑ ≤ dualNorm p φ * eLpNorm f p haarTorus := by
+  sorry
+
 /-- `dualNorm p φ` is the norm of the bounded functional `L_φ(f) = ⟨f, φ⟩` on `H^p(𝕋²)`. -/
 theorem exists_strongDual_eNorm_eq [Fact (1 ≤ p)] (hφ : IsAnalyticPoly φ) :
     ∃ L : StrongDual ℂ (hardySubmodule p),
       (∀ f : hardySubmodule p, L f = pairing f φ) ∧ ‖L‖ₑ = dualNorm p φ := by
-  sorry
-
-/-- `|⟨f, φ⟩| ≤ ‖φ‖_{(H^p)*} ‖f‖_p`. -/
-theorem eNorm_pairing_le (hp : 1 ≤ p) (hf : MemHardy p f) (φ : UnitAddTorus (Fin 2) → ℂ) :
-    ‖pairing f φ‖ₑ ≤ dualNorm p φ * eLpNorm f p haarTorus := by
   sorry
 
 /-- If `Pψ = φ` then `‖φ‖_{(H^p)*} ≤ ‖ψ‖_q`, `1/p + 1/q = 1`, `p < ∞`. -/
@@ -572,17 +602,17 @@ public section
 
 namespace SchwarzConverse
 
+/-- In Lemma 7 the function is even strictly increasing. -/
+theorem lemma7_strict {c : ℝ} (hc : 5 / 768 ≤ c) :
+    StrictMonoOn (fun y : ℝ ↦ (1 + y ^ 2 / 4 + y ^ 4 / 64 + y ^ 6 / 256 + c * y ^ 8) /
+      (eLpNorm (linForm 1 y) 1 haarTorus).toReal) (Icc 0 1) := by
+  sorry
+
 /-- **Lemma 7**: `(1 + y²/4 + y⁴/64 + y⁶/256 + c y⁸) / ‖φ_y‖₁` is increasing on `[0, 1]` if and only
 if `c ≥ 5/768`. -/
 theorem lemma7 (c : ℝ) :
     MonotoneOn (fun y : ℝ ↦ (1 + y ^ 2 / 4 + y ^ 4 / 64 + y ^ 6 / 256 + c * y ^ 8) /
       (eLpNorm (linForm 1 y) 1 haarTorus).toReal) (Icc 0 1) ↔ 5 / 768 ≤ c := by
-  sorry
-
-/-- In Lemma 7 the function is even strictly increasing. -/
-theorem lemma7_strict {c : ℝ} (hc : 5 / 768 ≤ c) :
-    StrictMonoOn (fun y : ℝ ↦ (1 + y ^ 2 / 4 + y ^ 4 / 64 + y ^ 6 / 256 + c * y ^ 8) /
-      (eLpNorm (linForm 1 y) 1 haarTorus).toReal) (Icc 0 1) := by
   sorry
 
 /-- The estimates (17), with the norms of `H¹`. -/
