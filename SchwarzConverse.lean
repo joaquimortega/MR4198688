@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import SchwarzConverse.Defs
+public import SchwarzConverse.Basic
 public import SchwarzConverse.Torus
 public import SchwarzConverse.Fejer
 public import SchwarzConverse.Vanishing
@@ -16,5 +17,7 @@ public import SchwarzConverse.Flip
 public import SchwarzConverse.FirstFraction
 public import SchwarzConverse.SecondFraction
 public import SchwarzConverse.Main
+public import SchwarzConverse.TestFunction
 public import SchwarzConverse.Sharpness
+public import SchwarzConverse.HarmonicExtension
 public import SchwarzConverse.Harmonic

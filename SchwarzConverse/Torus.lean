@@ -5,9 +5,10 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import SchwarzConverse.Defs
+public import SchwarzConverse.Basic
 
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Linear functions on the torus
@@ -24,23 +25,23 @@ namespace SchwarzConverse
 
 variable {p : ℝ≥0∞} {a b c d : ℂ}
 
+/-- `z^{(m, n)} = z₁^m z₂^n`. -/
 private theorem mFourier_two (m n : ℤ) (t : UnitAddTorus (Fin 2)) :
     mFourier ![m, n] t = (toCircle (t 0) : ℂ) ^ m * (toCircle (t 1) : ℂ) ^ n := by
   simp [mFourier, Fin.prod_univ_two, toCircle_zsmul]
 
+/-- `a z₁ + b z₂` as a combination of characters. -/
 private theorem linForm_eq_mFourier (a b : ℂ) (t : UnitAddTorus (Fin 2)) :
     linForm a b t = a * mFourier ![1, 0] t + b * mFourier ![0, 1] t := by
   simp [linForm, mFourier_two]
 
+/-- The first unit multi-index is `(1, 0)`. -/
 private theorem pi_single_zero : (Pi.single 0 1 : Fin 2 → ℤ) = ![1, 0] := by
   ext i; fin_cases i <;> simp
 
+/-- The second unit multi-index is `(0, 1)`. -/
 private theorem pi_single_one : (Pi.single 1 1 : Fin 2 → ℤ) = ![0, 1] := by
   ext i; fin_cases i <;> simp
-
-private theorem integrable_of_continuous {f : UnitAddTorus (Fin 2) → ℂ} (hf : Continuous f) :
-    Integrable f haarTorus :=
-  hf.integrable_of_hasCompactSupport (.of_compactSpace _)
 
 /-- The inner product with a trigonometric polynomial, in terms of Fourier coefficients. -/
 private theorem pairing_sum_mFourier {f : UnitAddTorus (Fin 2) → ℂ} (hf : Continuous f)
@@ -56,7 +57,7 @@ private theorem pairing_sum_mFourier {f : UnitAddTorus (Fin 2) → ℂ} (hf : Co
   simp only [pairing, h]
   rw [integral_finsetSum]
   · exact Finset.sum_congr rfl fun β _ ↦ integral_const_mul _ _
-  · exact fun β _ ↦ integrable_of_continuous (by fun_prop)
+  · exact fun β _ ↦ Continuous.integrable_of_compactSpace (by fun_prop)
 
 /-- Parseval's identity for a trigonometric polynomial. -/
 private theorem integral_norm_sq_sum_mFourier (s : Finset (Fin 2 → ℤ))
@@ -182,6 +183,37 @@ theorem memHardy_linForm (p : ℝ≥0∞) (a b : ℂ) : MemHardy p (linForm a b)
     exact hα (Pi.single_nonneg.2 zero_le_one)
   · rintro rfl
     exact hα (Pi.single_nonneg.2 zero_le_one)
+
+/-- `a z₁ + b z₂` is integrable. -/
+theorem integrable_linForm (a b : ℂ) : Integrable (linForm a b) haarTorus :=
+  (continuous_linForm a b).integrable_of_compactSpace
+
+/-- The norm of a linear function is finite. -/
+theorem eLpNorm_linForm_ne_top (p : ℝ≥0∞) (a b : ℂ) : eLpNorm (linForm a b) p haarTorus ≠ ∞ :=
+  (memHardy_linForm p a b).memLp.eLpNorm_ne_top
+
+/-- The norm of a linear function is homogeneous. -/
+theorem eLpNorm_linForm_mul (p : ℝ≥0∞) (k a b : ℂ) :
+    eLpNorm (linForm (k * a) (k * b)) p haarTorus = ‖k‖ₑ * eLpNorm (linForm a b) p haarTorus := by
+  have h : linForm (k * a) (k * b) = k • linForm a b := by
+    funext t
+    simp only [linForm, Pi.smul_apply, smul_eq_mul]
+    ring
+  rw [h, eLpNorm_const_smul]
+
+/-- The norms of a linear function increase with the exponent. -/
+theorem eLpNorm_linForm_mono {r : ℝ≥0∞} (h : p ≤ r) (a b : ℂ) :
+    eLpNorm (linForm a b) p haarTorus ≤ eLpNorm (linForm a b) r haarTorus :=
+  eLpNorm_le_eLpNorm_of_exponent_le h
+
+/-- A linear function is its own Riesz projection. -/
+theorem isRieszProj_linForm (a b : ℂ) : IsRieszProj (linForm a b) (linForm a b) where
+  integrable_left := integrable_linForm a b
+  integrable_right := integrable_linForm a b
+  coeff_eq α := by
+    split_ifs with h
+    · rfl
+    · exact (memHardy_linForm 2 a b).coeff_eq_zero α h
 
 /-- `⟨a z₁ + b z₂, c z₁ + d z₂⟩ = a conj(c) + b conj(d)`. -/
 theorem pairing_linForm (a b c d : ℂ) :

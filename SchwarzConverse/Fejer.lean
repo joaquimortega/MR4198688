@@ -7,7 +7,7 @@ module
 
 public import SchwarzConverse.Torus
 
-import TauCeti.Analysis.Fourier.Torus.FourierCoeff
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
 /-!
@@ -28,30 +28,12 @@ variable {p q : ℝ≥0∞} {f ψ φ : UnitAddTorus (Fin 2) → ℂ}
 
 /-! ### Characters -/
 
-private theorem fejer_integrable_of_continuous {g : UnitAddTorus (Fin 2) → ℂ}
-    (hg : Continuous g) : Integrable g haarTorus :=
-  hg.integrable_of_hasCompactSupport (.of_compactSpace _)
-
-private theorem integral_mFourier_haarTorus (β : Fin 2 → ℤ) :
-    ∫ t, mFourier β t ∂haarTorus = if β = 0 then 1 else 0 := by
-  have h : mFourierCoeff (mFourier β) 0 = ∫ t, mFourier β t ∂haarTorus := by
-    change ∫ t, mFourier (-0) t • mFourier β t ∂haarTorus = _
-    simp [mFourier_zero]
-  rw [← h, TauCeti.UnitAddTorus.mFourierCoeff_mFourier, Pi.single_apply]
-  simp only [eq_comm]
-
+/-- `z^β` at `t - u` is `z^β` at `t` times `z^{-β}` at `u`. -/
 private theorem mFourier_apply_sub (β : Fin 2 → ℤ) (t u : UnitAddTorus (Fin 2)) :
     mFourier β (t - u) = mFourier β t * mFourier (-β) u := by
   simp only [mFourier, ContinuousMap.coe_mk, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   simp [AddCircle.fourier_apply, sub_eq_add_neg, toCircle_add]
-
-private theorem pairing_mFourier (β : Fin 2 → ℤ) (g : UnitAddTorus (Fin 2) → ℂ) :
-    pairing (mFourier β) g = conj (mFourierCoeff g β) := by
-  change _ = conj (∫ t, mFourier (-β) t • g t ∂haarTorus)
-  rw [← integral_conj]
-  refine integral_congr_ae (.of_forall fun t ↦ ?_)
-  simp [mFourier_neg]
 
 /-! ### Analytic polynomials -/
 
@@ -59,10 +41,12 @@ private theorem pairing_mFourier (β : Fin 2 → ℤ) (g : UnitAddTorus (Fin 2) 
 private noncomputable def charSpan (S : Set (Fin 2 → ℤ)) : Submodule ℂ (UnitAddTorus (Fin 2) → ℂ) :=
   Submodule.span ℂ ((fun β ↦ ⇑(mFourier β)) '' S)
 
+/-- A character `z^β` with `β ∈ S` belongs to the span. -/
 private theorem mFourier_mem_charSpan {S : Set (Fin 2 → ℤ)} {β : Fin 2 → ℤ} (h : β ∈ S) :
     ⇑(mFourier β) ∈ charSpan S :=
   Submodule.subset_span ⟨β, h, rfl⟩
 
+/-- The functions of the span are continuous. -/
 private theorem continuous_of_mem_charSpan {S : Set (Fin 2 → ℤ)}
     {g : UnitAddTorus (Fin 2) → ℂ} (hg : g ∈ charSpan S) : Continuous g := by
   induction hg using Submodule.span_induction with
@@ -73,6 +57,7 @@ private theorem continuous_of_mem_charSpan {S : Set (Fin 2 → ℤ)}
   | add x y _ _ hx hy => exact hx.add hy
   | smul c x _ hx => exact hx.const_smul c
 
+/-- A combination of characters of the quadrant is an analytic polynomial. -/
 private theorem isAnalyticPoly_of_mem_charSpan {g : UnitAddTorus (Fin 2) → ℂ}
     (hg : g ∈ charSpan {β | 0 ≤ β}) : IsAnalyticPoly g := by
   obtain ⟨l, hl, rfl⟩ := (Finsupp.mem_span_image_iff_linearCombination ℂ).1 hg
@@ -80,6 +65,7 @@ private theorem isAnalyticPoly_of_mem_charSpan {g : UnitAddTorus (Fin 2) → ℂ
   funext t
   simp [Finsupp.linearCombination_apply, Finsupp.sum]
 
+/-- An analytic polynomial is a combination of characters of the quadrant. -/
 private theorem mem_charSpan_of_isAnalyticPoly {g : UnitAddTorus (Fin 2) → ℂ}
     (hg : IsAnalyticPoly g) : g ∈ charSpan {β | 0 ≤ β} := by
   obtain ⟨s, c, hs, rfl⟩ := hg
@@ -99,17 +85,21 @@ private def fejerBox (N : ℕ) : Finset (Fin 2 → ℤ) :=
 private noncomputable def fejerKer (N : ℕ) (s : UnitAddTorus (Fin 2)) : ℝ :=
   ‖∑ β ∈ fejerBox N, mFourier β s‖ ^ 2 / (fejerBox N).card
 
+/-- The square `[0, N]²` has `(N + 1)²` points. -/
 private theorem card_fejerBox (N : ℕ) : (fejerBox N).card = (N + 1) ^ 2 := by
   simp [fejerBox]
 
+/-- The Fejér kernel is nonnegative. -/
 private theorem fejerKer_nonneg (N : ℕ) (s : UnitAddTorus (Fin 2)) : 0 ≤ fejerKer N s := by
   unfold fejerKer
   positivity
 
+/-- The Fejér kernel is continuous. -/
 private theorem continuous_fejerKer (N : ℕ) : Continuous (fejerKer N) := by
   unfold fejerKer
   fun_prop
 
+/-- The Fejér kernel as a sum of characters `z^{j - k}`. -/
 private theorem ofReal_fejerKer (N : ℕ) (s : UnitAddTorus (Fin 2)) : (fejerKer N s : ℂ) =
     ((fejerBox N).card : ℂ)⁻¹ *
       ∑ x ∈ fejerBox N ×ˢ fejerBox N, mFourier (x.1 - x.2) s := by
@@ -125,6 +115,8 @@ private theorem ofReal_fejerKer (N : ℕ) (s : UnitAddTorus (Fin 2)) : (fejerKer
 private noncomputable def fejerCoeff (N : ℕ) (α : Fin 2 → ℤ) : ℂ :=
   ∫ s, (fejerKer N s : ℂ) * mFourier (-α) s ∂haarTorus
 
+/-- The `α`-th coefficient of the Fejér kernel is the proportion of the `k ∈ [0, N]²` with
+`k + α ∈ [0, N]²`. -/
 private theorem fejerCoeff_eq_card (N : ℕ) (α : Fin 2 → ℤ) : fejerCoeff N α =
     ((fejerBox N).card : ℂ)⁻¹ * ((fejerBox N).filter fun k ↦ k + α ∈ fejerBox N).card := by
   have h (s : UnitAddTorus (Fin 2)) : (fejerKer N s : ℂ) * mFourier (-α) s =
@@ -134,7 +126,7 @@ private theorem fejerCoeff_eq_card (N : ℕ) (α : Fin 2 → ℤ) : fejerCoeff N
     simp only [← mFourier_add]
   simp only [fejerCoeff, h]
   rw [integral_const_mul, integral_finsetSum _ fun x _ ↦
-    fejer_integrable_of_continuous (mFourier _).continuous]
+    (mFourier _).continuous.integrable_of_compactSpace]
   congr 1
   have h' (j k : Fin 2 → ℤ) : j - k + -α = 0 ↔ j = k + α := by
     rw [← sub_eq_add_neg, sub_sub, sub_eq_zero]
@@ -145,6 +137,7 @@ private theorem fejerCoeff_eq_card (N : ℕ) (α : Fin 2 → ℤ) : fejerCoeff N
   rw [Finset.sum_ite_eq']
   split_ifs <;> simp
 
+/-- The number of `k ∈ [0, N]²` with `k + α ∈ [0, N]²` is `∏ (N + 1 - |α_i|)` if `|α_i| ≤ N`. -/
 private theorem card_filter_fejerBox (N : ℕ) (α : Fin 2 → ℤ) (hN : ∀ i, (α i).natAbs ≤ N) :
     ((fejerBox N).filter fun k ↦ k + α ∈ fejerBox N).card =
       ∏ i, (N + 1 - (α i).natAbs) := by
@@ -160,6 +153,7 @@ private theorem card_filter_fejerBox (N : ℕ) (α : Fin 2 → ℤ) (hN : ∀ i,
   rw [Int.card_Icc]
   omega
 
+/-- The coefficients of the Fejér kernel tend to 1. -/
 private theorem tendsto_fejerCoeff (α : Fin 2 → ℤ) :
     Tendsto (fun N ↦ fejerCoeff N α) atTop (𝓝 1) := by
   have h1 (n : ℕ) : Tendsto (fun N : ℕ ↦ 1 - (n : ℂ) * (1 / ((N : ℂ) + 1))) atTop (𝓝 1) := by
@@ -177,6 +171,7 @@ private theorem tendsto_fejerCoeff (α : Fin 2 → ℤ) :
   push_cast
   field_simp
 
+/-- The Fejér kernel has `L¹` norm 1. -/
 private theorem lintegral_eNorm_fejerKer (N : ℕ) :
     ∫⁻ s, ‖(fejerKer N s : ℂ)‖ₑ ∂haarTorus = 1 := by
   have h1 : ∫ s, fejerKer N s ∂haarTorus = 1 := by
@@ -191,7 +186,7 @@ private theorem lintegral_eNorm_fejerKer (N : ℕ) :
     rw [← ofReal_norm, Complex.norm_of_nonneg (fejerKer_nonneg N s)]
   simp only [h2]
   rw [← ofReal_integral_eq_lintegral_ofReal
-    ((continuous_fejerKer N).integrable_of_hasCompactSupport (.of_compactSpace _))
+    (continuous_fejerKer N).integrable_of_compactSpace
     (.of_forall (fejerKer_nonneg N)), h1, ENNReal.ofReal_one]
 
 /-! ### The Fejér means -/
@@ -201,17 +196,21 @@ private noncomputable def fejerMean (N : ℕ) (g : UnitAddTorus (Fin 2) → ℂ)
     (t : UnitAddTorus (Fin 2)) : ℂ :=
   ∫ s, (fejerKer N s : ℂ) * g (t - s) ∂haarTorus
 
+/-- `s ↦ t - s` preserves the Haar measure. -/
 private theorem measurePreserving_const_sub (t : UnitAddTorus (Fin 2)) :
     MeasurePreserving (fun s ↦ t - s) haarTorus haarTorus :=
   have : haarTorus.IsNegInvariant := Measure.pi.isNegInvariant _
   Measure.measurePreserving_sub_left haarTorus t
 
+/-- The integrand of the convolution of a continuous function with an integrable one is
+integrable. -/
 private theorem integrable_fejerKer_mul {g : UnitAddTorus (Fin 2) → ℂ} {h : C(_, ℂ)}
     (hg : Integrable g haarTorus) (t : UnitAddTorus (Fin 2)) :
     Integrable (fun s ↦ h s * g (t - s)) haarTorus :=
   ((measurePreserving_const_sub t).integrable_comp_of_integrable hg).bdd_mul
     h.continuous.aestronglyMeasurable (.of_forall h.norm_coe_le_norm)
 
+/-- The Fejér mean is additive on integrable functions (stated for differences). -/
 private theorem fejerMean_sub {g h : UnitAddTorus (Fin 2) → ℂ} (hg : Integrable g haarTorus)
     (hh : Integrable h haarTorus) (N : ℕ) :
     fejerMean N (g - h) = fejerMean N g - fejerMean N h := by
@@ -222,6 +221,7 @@ private theorem fejerMean_sub {g h : UnitAddTorus (Fin 2) → ℂ} (hg : Integra
   exact integral_sub (integrable_fejerKer_mul (h := ⟨_, hK⟩) hg t)
     (integrable_fejerKer_mul (h := ⟨_, hK⟩) hh t)
 
+/-- The convolution of the character `z^β` with `g` is `ĝ(β) z^β`. -/
 private theorem integral_mFourier_mul_comp_sub (g : UnitAddTorus (Fin 2) → ℂ)
     (β : Fin 2 → ℤ) (t : UnitAddTorus (Fin 2)) :
     ∫ s, mFourier β s * g (t - s) ∂haarTorus = mFourierCoeff g β * mFourier β t := by
@@ -296,7 +296,7 @@ private theorem tendsto_eLpNorm_fejerMean_sub {T : UnitAddTorus (Fin 2) → ℂ}
     · refine Finset.sum_congr rfl fun α _ ↦ ?_
       rw [integral_const_mul, fejerCoeff]
       ring
-    · exact fun α _ ↦ fejer_integrable_of_continuous (by fun_prop)
+    · exact fun α _ ↦ Continuous.integrable_of_compactSpace (by fun_prop)
   set b : ℕ → ℝ := fun N ↦ ∑ α ∈ l.support, ‖l α‖ * ‖fejerCoeff N α - 1‖
   have hb0 : Tendsto b atTop (𝓝 0) := by
     rw [show (0 : ℝ) = ∑ α ∈ l.support, ‖l α‖ * ‖(1 : ℂ) - 1‖ by simp]
@@ -358,7 +358,7 @@ theorem MemHardy.exists_isAnalyticPoly_eLpNorm_sub_lt (hp : 1 ≤ p) (hp' : p �
   obtain ⟨N, hN⟩ := ((tendsto_eLpNorm_fejerMean_sub (p := p) hT).eventually_lt_const hε3).exists
   refine ⟨fejerMean N f, isAnalyticPoly_fejerMean hp hf N, ?_⟩
   have hfint : Integrable f haarTorus := hf.memLp.integrable hp
-  have hTint : Integrable T haarTorus := fejer_integrable_of_continuous hTc
+  have hTint : Integrable T haarTorus := hTc.integrable_of_compactSpace
   have hdec : f - fejerMean N f =
       (f - T) - fejerMean N (f - T) - (fejerMean N T - T) := by
     rw [fejerMean_sub hfint hTint]
@@ -375,34 +375,21 @@ theorem MemHardy.exists_isAnalyticPoly_eLpNorm_sub_lt (hp : 1 ≤ p) (hp' : p �
         ENNReal.add_lt_add (ENNReal.add_lt_add hfT (h1.trans_lt hfT)) hN
     _ = ε := ENNReal.add_thirds ε
 
-private theorem eNorm_pairing_le_mul (p q : ℝ≥0∞) [p.HolderConjugate q]
-    {u v : UnitAddTorus (Fin 2) → ℂ} (hu : AEStronglyMeasurable u haarTorus)
-    (hv : AEStronglyMeasurable v haarTorus) :
-    ‖pairing u v‖ₑ ≤ eLpNorm u p haarTorus * eLpNorm v q haarTorus := by
-  refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
-  have h := eLpNorm_smul_le_mul_eLpNorm (p := p) (q := q) (r := 1) hu hv.star
-  rw [eLpNorm_one_eq_lintegral_eNorm (hu.smul hv.star), eLpNorm_star] at h
-  exact h
-
-private theorem integrable_mul_conj (p q : ℝ≥0∞) [p.HolderConjugate q]
-    {u v : UnitAddTorus (Fin 2) → ℂ} (hu : MemLp u p haarTorus) (hv : MemLp v q haarTorus) :
-    Integrable (fun t ↦ u t * conj (v t)) haarTorus :=
-  hu.integrable_mul hv.star
-
+/-- The inner product is additive in the first variable, on `L^p × L^q`. -/
 private theorem pairing_sub_left (p q : ℝ≥0∞) [p.HolderConjugate q]
     {u v w : UnitAddTorus (Fin 2) → ℂ} (hu : MemLp u p haarTorus) (hv : MemLp v p haarTorus)
     (hw : MemLp w q haarTorus) : pairing (u - v) w = pairing u w - pairing v w := by
   simp only [pairing, Pi.sub_apply, sub_mul]
-  exact integral_sub (integrable_mul_conj p q hu hw) (integrable_mul_conj p q hv hw)
+  exact integral_sub (integrable_mul_conj hu hw) (integrable_mul_conj hv hw)
 
 /-- `⟨h, ψ⟩ = ⟨h, Pψ⟩` for an analytic polynomial `h`. -/
 private theorem pairing_eq_of_mem_charSpan {h : UnitAddTorus (Fin 2) → ℂ}
     (hh : h ∈ charSpan {β | 0 ≤ β}) (hP : IsRieszProj ψ φ) : pairing h ψ = pairing h φ := by
   have hint {u v : UnitAddTorus (Fin 2) → ℂ} (hu : Continuous u) (hv : Integrable v haarTorus) :
       Integrable (fun t ↦ u t * conj (v t)) haarTorus := by
-    obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hu.continuousOn
-    exact (Complex.conjCLE.toContinuousLinearMap.integrable_comp hv).bdd_mul
-      hu.aestronglyMeasurable (.of_forall fun t ↦ hC t (mem_univ t))
+    have h := Complex.conjCLE.toContinuousLinearMap.integrable_comp
+      (integrable_mul_conj_of_continuous hv hu)
+    exact h.congr (.of_forall fun t ↦ by simp [mul_comm])
   induction hh using Submodule.span_induction with
   | mem x hx =>
     obtain ⟨β, hβ, rfl⟩ := hx
@@ -454,7 +441,7 @@ theorem isRieszProj_iff_orthogonal (hf : MemLp f 2 haarTorus) (hφ : MemLp φ 2 
   have hsub {h : UnitAddTorus (Fin 2) → ℂ} (hh : MemLp h 2 haarTorus) :
       pairing h (f - φ) = pairing h f - pairing h φ := by
     simp only [pairing, Pi.sub_apply, map_sub, mul_sub]
-    exact integral_sub (integrable_mul_conj 2 2 hh hf) (integrable_mul_conj 2 2 hh hφ)
+    exact integral_sub (integrable_mul_conj hh hf) (integrable_mul_conj hh hφ)
   constructor
   · intro hP
     refine ⟨⟨hφ, fun α hα ↦ by rw [hP.coeff_eq, ite_eq_right hα]⟩, fun h hh ↦ ?_⟩
@@ -463,12 +450,7 @@ theorem isRieszProj_iff_orthogonal (hf : MemLp f 2 haarTorus) (hφ : MemLp φ 2 
   · rintro ⟨hH, horth⟩
     refine ⟨hf.integrable one_le_two, hφ.integrable one_le_two, fun α ↦ ?_⟩
     split_ifs with hα
-    · have hmono : MemHardy 2 (mFourier α) := by
-        refine ⟨(mFourier α).continuous.memLp_of_hasCompactSupport (.of_compactSpace _),
-          fun β hβ ↦ ?_⟩
-        rw [TauCeti.UnitAddTorus.mFourierCoeff_mFourier, Pi.single_eq_of_ne]
-        rintro rfl
-        exact hβ hα
+    · have hmono := memHardy_mFourier 2 hα
       have h := horth _ hmono
       rw [hsub hmono.memLp, pairing_mFourier, pairing_mFourier, sub_eq_zero] at h
       exact (star_injective h).symm

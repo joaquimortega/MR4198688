@@ -6,12 +6,10 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import SchwarzConverse.Main
+public import SchwarzConverse.HarmonicExtension
 import AnalysisToolkit.Complex.Wirtinger.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.Analysis.Complex.Poisson.Basic
-import TauCeti.Analysis.Complex.Poisson.Integral
-import TauCeti.MeasureTheory.Integral.Circle.Haar
 
 /-!
 # Harmonic self-maps of the disc: Theorems 1 and 2
@@ -22,8 +20,8 @@ import TauCeti.MeasureTheory.Integral.Circle.Haar
   `f = h + conj k` with `h`, `k` analytic and tests `f` on circles of radius `r < 1`. Sufficiency
   takes `ψ ∈ L^∞(𝕋²)` with `P ψ = α z₁ + β z₂` (duality), integrates it along lines to a bounded
   function `F` on the circle, and takes the harmonic extension of `F`.
-* The extension is written as a sum of two Cauchy integrals; its derivatives are obtained by
-  differentiating under the integral sign.
+* The analysis on the circle (Fourier coefficients of harmonic functions, harmonic extension) is in
+  `SchwarzConverse.HarmonicExtension`.
 -/
 
 open MeasureTheory Set Filter Topology AddCircle UnitAddTorus
@@ -35,68 +33,8 @@ namespace SchwarzConverse
 
 open Metric AnalysisToolkit
 
-/-! ### Means on circles -/
-
-/-- The mean of an analytic function on a circle of radius `r < 1` is its value at `0`. -/
-private lemma integral_comp_mul_toCircle {g : ℂ → ℂ} (hg : DifferentiableOn ℂ g (ball 0 1))
-    {r : ℝ} (hr : r ∈ Ioo (0 : ℝ) 1) :
-    ∫ s : UnitAddCircle, g (r * toCircle s) ∂haarAddCircle = g 0 := by
-  have h := AddCircle.integral_haarAddCircle_comp_toCircle (T := 1) g 0 r
-  simp only [add_zero] at h
-  rw [h]
-  refine DiffContOnCl.circleAverage (hg.diffContOnCl_ball ?_)
-  rw [abs_of_pos hr.1]
-  exact closedBall_subset_ball hr.2
-
-private lemma continuous_coe_toCircle :
-    Continuous fun s : UnitAddCircle ↦ (toCircle s : ℂ) :=
-  continuous_subtypeVal.comp continuous_toCircle
-
-private lemma continuous_analytic_circle {g : ℂ → ℂ} (hg : DifferentiableOn ℂ g (ball 0 1))
-    {r : ℝ} (hr : r ∈ Ioo (0 : ℝ) 1) :
-    Continuous fun s : UnitAddCircle ↦ g (r * toCircle s) :=
-  hg.continuousOn.comp_continuous (continuous_const.mul continuous_coe_toCircle) fun s ↦ by
-    simpa [abs_of_pos hr.1] using hr.2
-
-/-- The Fourier coefficient of index `-1` of an analytic function on a circle vanishes. -/
-private lemma integral_toCircle_mul_comp {g : ℂ → ℂ} (hg : DifferentiableOn ℂ g (ball 0 1))
-    {r : ℝ} (hr : r ∈ Ioo (0 : ℝ) 1) :
-    ∫ s : UnitAddCircle, toCircle s * g (r * toCircle s) ∂haarAddCircle = 0 := by
-  have h := integral_comp_mul_toCircle (g := fun z ↦ z * g z) (differentiableOn_id.mul hg) hr
-  simp only [zero_mul, mul_assoc] at h
-  rw [integral_const_mul] at h
-  exact (mul_eq_zero.1 h).resolve_left (Complex.ofReal_ne_zero.2 hr.1.ne')
-
-/-- The Fourier coefficient of index `1` of an analytic function on a circle. -/
-private lemma integral_conj_toCircle_mul_comp {g : ℂ → ℂ}
-    (hg : DifferentiableOn ℂ g (ball 0 1)) {r : ℝ} (hr : r ∈ Ioo (0 : ℝ) 1) :
-    ∫ s : UnitAddCircle, conj (toCircle s : ℂ) * g (r * toCircle s) ∂haarAddCircle =
-      r * deriv g 0 := by
-  have hd : DifferentiableOn ℂ (dslope g 0) (ball 0 1) :=
-    (Complex.differentiableOn_dslope (ball_mem_nhds _ one_pos)).2 hg
-  have h0 : ∫ s : UnitAddCircle, conj (toCircle s : ℂ) ∂haarAddCircle = 0 := by
-    have h := integral_toCircle_mul_comp (g := fun _ ↦ 1) (differentiableOn_const 1) hr
-    simp only [mul_one] at h
-    rw [integral_conj, h, map_zero]
-  have he (s : UnitAddCircle) : conj (toCircle s : ℂ) * g (r * toCircle s) =
-      conj (toCircle s : ℂ) * g 0 + r * dslope g 0 (r * toCircle s) := by
-    have h := sub_smul_dslope g 0 (r * toCircle s)
-    rw [sub_zero, smul_eq_mul] at h
-    have h1 : conj (toCircle s : ℂ) * toCircle s = 1 := by
-      rw [← Complex.normSq_eq_conj_mul_self, Circle.normSq_coe, Complex.ofReal_one]
-    linear_combination (-conj (toCircle s : ℂ)) * h +
-      (r * dslope g 0 (r * toCircle s)) * h1
-  have hi1 : Integrable (fun s : UnitAddCircle ↦ conj (toCircle s : ℂ) * g 0) haarAddCircle :=
-    ((Complex.continuous_conj.comp continuous_coe_toCircle).mul
-      continuous_const).integrable_of_compactSpace
-  have hi2 : Integrable (fun s : UnitAddCircle ↦ (r : ℂ) * dslope g 0 (r * toCircle s))
-      haarAddCircle :=
-    (continuous_const.mul (continuous_analytic_circle hd hr)).integrable_of_compactSpace
-  simp_rw [he]
-  rw [integral_add hi1 hi2, integral_mul_const, h0, zero_mul, zero_add, integral_const_mul,
-    integral_comp_mul_toCircle hd hr, dslope_same]
-
-private lemma le_of_forall_radius_mul_le {x y : ℝ} (h : ∀ r ∈ Ioo (0 : ℝ) 1, r * x ≤ y) :
+/-- If `r x ≤ y` for all `r ∈ (0, 1)`, then `x ≤ y`. -/
+private theorem le_of_forall_radius_mul_le {x y : ℝ} (h : ∀ r ∈ Ioo (0 : ℝ) 1, r * x ≤ y) :
     x ≤ y := by
   have ht : Tendsto (fun r : ℝ ↦ r * x) (𝓝[<] 1) (𝓝 x) :=
     ((continuous_id.mul continuous_const).tendsto' 1 x (one_mul x)).mono_left nhdsWithin_le_nhds
@@ -105,46 +43,8 @@ private lemma le_of_forall_radius_mul_le {x y : ℝ} (h : ∀ r ∈ Ioo (0 : ℝ
 
 /-! ### Necessity in Theorem 1 -/
 
-/-- A harmonic function of the disc is the sum of an analytic and an antianalytic function. -/
-private lemma exists_analytic_add_conj {f : ℂ → ℂ}
-    (hf : InnerProductSpace.HarmonicOnNhd f (ball 0 1)) :
-    ∃ h k : ℂ → ℂ, DifferentiableOn ℂ h (ball 0 1) ∧ DifferentiableOn ℂ k (ball 0 1) ∧
-      EqOn f (fun z ↦ h z + conj (k z)) (ball 0 1) := by
-  obtain ⟨H₁, h1, e1⟩ := InnerProductSpace.HarmonicOnNhd.exists_analyticOnNhd_ball_re_eq
-    (f := fun z ↦ (f z).re) (z := 0) (R := 1) (hf.comp_CLM Complex.reCLM)
-  obtain ⟨H₂, h2, e2⟩ := InnerProductSpace.HarmonicOnNhd.exists_analyticOnNhd_ball_re_eq
-    (f := fun z ↦ (f z).im) (z := 0) (R := 1) (hf.comp_CLM Complex.imCLM)
-  have d1 := h1.differentiableOn
-  have d2 := h2.differentiableOn
-  refine ⟨fun z ↦ (H₁ z + Complex.I * H₂ z) / 2, fun z ↦ (H₁ z - Complex.I * H₂ z) / 2,
-    (d1.add (d2.const_mul _)).div_const _, (d1.sub (d2.const_mul _)).div_const _,
-    fun z hz ↦ ?_⟩
-  have r1 : (H₁ z).re = (f z).re := e1 hz
-  have r2 : (H₂ z).re = (f z).im := e2 hz
-  change f z = (H₁ z + Complex.I * H₂ z) / 2 + conj ((H₁ z - Complex.I * H₂ z) / 2)
-  rw [map_div₀, map_sub, map_mul, Complex.conj_I, map_ofNat]
-  conv_lhs => rw [← Complex.re_add_im (f z), ← r1, ← r2, Complex.re_eq_add_conj,
-    Complex.re_eq_add_conj]
-  ring
-
-/-- The Wirtinger derivatives of `h + conj k` with `h`, `k` analytic. -/
-private lemma dz_dbar_add_conj {f h k : ℂ → ℂ} (hh : DifferentiableOn ℂ h (ball 0 1))
-    (hk : DifferentiableOn ℂ k (ball 0 1)) (he : EqOn f (fun z ↦ h z + conj (k z)) (ball 0 1)) :
-    dz f 0 = deriv h 0 ∧ dbar f 0 = conj (deriv k 0) := by
-  have hn : ball (0 : ℂ) 1 ∈ 𝓝 (0 : ℂ) := ball_mem_nhds _ one_pos
-  have h1 := hh.differentiableAt hn
-  have k1 := hk.differentiableAt hn
-  have h2 := h1.restrictScalars ℝ
-  have k2 := (k1.restrictScalars ℝ).conj_comp
-  have hev : f =ᶠ[𝓝 0] fun z ↦ h z + conj (k z) := he.eventuallyEq_of_mem hn
-  constructor
-  · rw [dz_congr hev, dz_add h2 k2, dz_conj, dz_eq_deriv h1,
-      dbar_eq_zero_of_differentiableAt k1, map_zero, add_zero]
-  · rw [dbar_congr hev, dbar_add h2 k2, dbar_conj, dz_eq_deriv k1,
-      dbar_eq_zero_of_differentiableAt h1, zero_add]
-
 /-- The `L¹` norm of `a z₁ + b z₂` is the mean of `|a e(s) + b e(-s)|`. -/
-private lemma eLpNorm_one_linForm_eq (a b : ℂ) : eLpNorm (linForm a b) 1 haarTorus =
+private theorem eLpNorm_one_linForm_eq (a b : ℂ) : eLpNorm (linForm a b) 1 haarTorus =
     .ofReal (∫ s : UnitAddCircle, ‖a * toCircle s + b * conj (toCircle s : ℂ)‖
       ∂haarAddCircle) := by
   have hc : Continuous fun s : UnitAddCircle ↦ b + a * toCircle s :=
@@ -169,15 +69,16 @@ private lemma eLpNorm_one_linForm_eq (a b : ℂ) : eLpNorm (linForm a b) 1 haarT
     linear_combination (-b) * h1
   simp only [he, norm_mul, Circle.norm_coe, one_mul]
 
-/-- The estimate of the functional on a circle of radius `r < 1`. -/
-private lemma radius_mul_norm_le {f h k : ℂ → ℂ} (hh : DifferentiableOn ℂ h (ball 0 1))
+/-- If `f = h + conj k` maps the disc into itself, then `r |a conj(h'(0)) + b k'(0)|` is at most
+the mean of `|a e(s) + b e(-s)|`, for `0 < r < 1`. -/
+private theorem radius_mul_norm_le {f h k : ℂ → ℂ} (hh : DifferentiableOn ℂ h (ball 0 1))
     (hk : DifferentiableOn ℂ k (ball 0 1)) (he : EqOn f (fun z ↦ h z + conj (k z)) (ball 0 1))
     (hm : MapsTo f (ball 0 1) (ball 0 1)) (a b : ℂ) {r : ℝ} (hr : r ∈ Ioo (0 : ℝ) 1) :
     r * ‖a * conj (deriv h 0) + b * conj (conj (deriv k 0))‖ ≤
       ∫ s : UnitAddCircle, ‖a * toCircle s + b * conj (toCircle s : ℂ)‖ ∂haarAddCircle := by
-  set F : UnitAddCircle → ℂ := fun s ↦ h (r * toCircle s) + conj (k (r * toCircle s)) with hF
-  have hmem (s : UnitAddCircle) : (r : ℂ) * toCircle s ∈ ball (0 : ℂ) 1 := by
-    simpa [abs_of_pos hr.1] using hr.2
+  set F : UnitAddCircle → ℂ := fun s ↦ h (r * toCircle s) + conj (k (r * toCircle s))
+  have hmem : ∀ s : UnitAddCircle, (r : ℂ) * toCircle s ∈ ball (0 : ℂ) 1 :=
+    mul_toCircle_mem_ball ⟨hr.1.le, hr.2⟩
   have hFle (s : UnitAddCircle) : ‖F s‖ ≤ 1 := by
     have h1 := hm (hmem s)
     rw [he (hmem s), mem_ball_zero_iff] at h1
@@ -185,30 +86,15 @@ private lemma radius_mul_norm_le {f h k : ℂ → ℂ} (hh : DifferentiableOn �
   have ce := continuous_coe_toCircle
   have cc : Continuous fun s : UnitAddCircle ↦ conj (toCircle s : ℂ) :=
     Complex.continuous_conj.comp ce
-  have ch := continuous_analytic_circle hh hr
-  have ck := continuous_analytic_circle hk hr
-  have cF : Continuous F := ch.add (Complex.continuous_conj.comp ck)
+  have cF : Continuous F := (hh.continuousOn.comp_continuous (continuous_const.mul ce) hmem).add
+    (Complex.continuous_conj.comp
+      (hk.continuousOn.comp_continuous (continuous_const.mul ce) hmem))
   have hint {u : UnitAddCircle → ℂ} (hu : Continuous u) : Integrable u haarAddCircle :=
     hu.integrable_of_compactSpace
-  have h1 : ∫ s, conj (toCircle s : ℂ) * F s ∂haarAddCircle = r * deriv h 0 := by
-    have e (s : UnitAddCircle) : conj (toCircle s : ℂ) * F s =
-        conj (toCircle s : ℂ) * h (r * toCircle s) +
-          conj (toCircle s * k (r * toCircle s)) := by rw [hF, map_mul]; ring
-    simp_rw [e]
-    rw [integral_add (hint (u := fun s ↦ conj (toCircle s : ℂ) * h (r * toCircle s)) (cc.mul ch))
-      (hint (u := fun s ↦ conj (toCircle s * k (r * toCircle s)))
-        (Complex.continuous_conj.comp (ce.mul ck))), integral_conj,
-      integral_toCircle_mul_comp hk hr, map_zero, add_zero, integral_conj_toCircle_mul_comp hh hr]
-  have h2 : ∫ s, toCircle s * F s ∂haarAddCircle = r * conj (deriv k 0) := by
-    have e (s : UnitAddCircle) : toCircle s * F s = toCircle s * h (r * toCircle s) +
-        conj (conj (toCircle s : ℂ) * k (r * toCircle s)) := by
-      rw [hF, map_mul, Complex.conj_conj]; ring
-    simp_rw [e]
-    rw [integral_add (hint (u := fun s ↦ toCircle s * h (r * toCircle s)) (ce.mul ch))
-      (hint (u := fun s ↦ conj (conj (toCircle s : ℂ) * k (r * toCircle s)))
-        (Complex.continuous_conj.comp (cc.mul ck))), integral_conj,
-      integral_toCircle_mul_comp hh hr, zero_add, integral_conj_toCircle_mul_comp hk hr,
-      map_mul, Complex.conj_ofReal]
+  have h1 : ∫ s, conj (toCircle s : ℂ) * F s ∂haarAddCircle = r * deriv h 0 :=
+    integral_conj_toCircle_mul_add_conj hh hk hr
+  have h2 : ∫ s, toCircle s * F s ∂haarAddCircle = r * conj (deriv k 0) :=
+    integral_toCircle_mul_add_conj hh hk hr
   have key : ∫ s, (a * toCircle s + b * conj (toCircle s : ℂ)) * conj (F s) ∂haarAddCircle =
       r * (a * conj (deriv h 0) + b * conj (conj (deriv k 0))) := by
     have e (s : UnitAddCircle) : (a * toCircle s + b * conj (toCircle s : ℂ)) * conj (F s) =
@@ -233,7 +119,7 @@ private lemma radius_mul_norm_le {f h k : ℂ → ℂ} (hh : DifferentiableOn �
   rwa [key, norm_mul, Complex.norm_of_nonneg hr.1.le] at h3
 
 /-- The functional generated by `α z₁ + β z₂` has norm at most `1` on linear functions. -/
-private lemma eNorm_le_of_isWirtingerPair {α β : ℂ} (hw : IsWirtingerPair α β) (a b : ℂ) :
+private theorem eNorm_le_of_isWirtingerPair {α β : ℂ} (hw : IsWirtingerPair α β) (a b : ℂ) :
     ‖a * conj α + b * conj β‖ₑ ≤ eLpNorm (linForm a b) 1 haarTorus := by
   obtain ⟨f, hf, hα, hβ⟩ := hw
   obtain ⟨h, k, hh, hk, he⟩ := exists_analytic_add_conj hf.harmonicOnNhd
@@ -244,159 +130,8 @@ private lemma eNorm_le_of_isWirtingerPair {α β : ℂ} (hw : IsWirtingerPair α
 
 /-! ### Sufficiency in Theorem 1 -/
 
-/-- The Cauchy integral of a function on the circle. -/
-private noncomputable def cauchyInt (g : UnitAddCircle → ℂ) (z : ℂ) : ℂ :=
-  ∫ s : UnitAddCircle, (1 - z * conj (toCircle s : ℂ))⁻¹ * g s ∂haarAddCircle
-
-private lemma le_norm_one_sub_mul_conj (z : ℂ) (s : UnitAddCircle) :
-    1 - ‖z‖ ≤ ‖1 - z * conj (toCircle s : ℂ)‖ := by
-  have h := norm_sub_norm_le (1 : ℂ) (z * conj (toCircle s : ℂ))
-  rwa [norm_one, norm_mul, RCLike.norm_conj, Circle.norm_coe, mul_one] at h
-
-private lemma one_sub_mul_conj_ne_zero {z : ℂ} (hz : ‖z‖ < 1) (s : UnitAddCircle) :
-    1 - z * conj (toCircle s : ℂ) ≠ 0 :=
-  norm_pos_iff.1 ((sub_pos.2 hz).trans_le (le_norm_one_sub_mul_conj z s))
-
-private lemma integrable_cauchy {g : UnitAddCircle → ℂ} (hg : Integrable g haarAddCircle)
-    {z : ℂ} (hz : ‖z‖ < 1) : Integrable
-      (fun s : UnitAddCircle ↦ (1 - z * conj (toCircle s : ℂ))⁻¹ * g s) haarAddCircle := by
-  refine hg.bdd_mul (c := (1 - ‖z‖)⁻¹) (Continuous.aestronglyMeasurable ?_)
-    (ae_of_all _ fun s ↦ ?_)
-  · exact (continuous_const.sub (continuous_const.mul
-      (Complex.continuous_conj.comp continuous_coe_toCircle))).inv₀
-      (one_sub_mul_conj_ne_zero hz)
-  · rw [norm_inv]
-    exact inv_anti₀ (sub_pos.2 hz) (le_norm_one_sub_mul_conj z s)
-
-private lemma hasDerivAt_cauchyInt {g : UnitAddCircle → ℂ} (hg : Integrable g haarAddCircle)
-    {z₀ : ℂ} (hz : ‖z₀‖ < 1) : HasDerivAt (cauchyInt g)
-      (∫ s : UnitAddCircle, conj (toCircle s : ℂ) / (1 - z₀ * conj (toCircle s : ℂ)) ^ 2 * g s
-        ∂haarAddCircle) z₀ := by
-  set ρ : ℝ := (1 + ‖z₀‖) / 2 with hρ
-  have hρ1 : ρ < 1 := by rw [hρ]; linarith
-  have hb : ∀ z ∈ ball z₀ ((1 - ‖z₀‖) / 2), ‖z‖ ≤ ρ := fun z hz' ↦ by
-    have h := norm_le_norm_add_norm_sub' z z₀
-    rw [mem_ball_iff_norm] at hz'
-    rw [hρ]; linarith
-  have cc : Continuous fun s : UnitAddCircle ↦ conj (toCircle s : ℂ) :=
-    Complex.continuous_conj.comp continuous_coe_toCircle
-  have hm : AEStronglyMeasurable (fun s : UnitAddCircle ↦
-      conj (toCircle s : ℂ) / (1 - z₀ * conj (toCircle s : ℂ)) ^ 2) haarAddCircle :=
-    (cc.div ((continuous_const.sub (continuous_const.mul cc)).pow 2) fun s ↦
-      pow_ne_zero 2 (one_sub_mul_conj_ne_zero hz s)).aestronglyMeasurable
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (bound := fun s ↦ ((1 - ρ) ^ 2)⁻¹ * ‖g s‖)
-    (F' := fun z s ↦ conj (toCircle s : ℂ) / (1 - z * conj (toCircle s : ℂ)) ^ 2 * g s)
-    (ball_mem_nhds z₀ (half_pos (sub_pos.2 hz))) ?_ (integrable_cauchy hg hz)
-    (hm.mul hg.aestronglyMeasurable) (ae_of_all _ fun s z hz' ↦ ?_) (hg.norm.const_mul _)
-    (ae_of_all _ fun s z hz' ↦ ?_)).2
-  · filter_upwards [ball_mem_nhds z₀ (half_pos (sub_pos.2 hz))] with z hz'
-    exact (integrable_cauchy hg ((hb z hz').trans_lt hρ1)).aestronglyMeasurable
-  · rw [norm_mul, norm_div, norm_pow, RCLike.norm_conj, Circle.norm_coe, one_div]
-    have := sub_pos.2 hρ1
-    gcongr
-    exact (sub_le_sub_left (hb z hz') 1).trans (le_norm_one_sub_mul_conj z s)
-  · have h1 : HasDerivAt (fun z : ℂ ↦ 1 - z * conj (toCircle s : ℂ))
-        (-conj (toCircle s : ℂ)) z := by
-      simpa using ((hasDerivAt_id z).mul_const (conj (toCircle s : ℂ))).const_sub 1
-    have h2 := (h1.fun_inv (one_sub_mul_conj_ne_zero ((hb z hz').trans_lt hρ1) s)).mul_const (g s)
-    rwa [neg_neg] at h2
-
-private lemma differentiableOn_cauchyInt {g : UnitAddCircle → ℂ}
-    (hg : Integrable g haarAddCircle) : DifferentiableOn ℂ (cauchyInt g) (ball 0 1) :=
-  fun _ hz ↦ (hasDerivAt_cauchyInt hg
-    (mem_ball_zero_iff.1 hz)).differentiableAt.differentiableWithinAt
-
-private lemma deriv_cauchyInt_zero {g : UnitAddCircle → ℂ} (hg : Integrable g haarAddCircle) :
-    deriv (cauchyInt g) 0 = ∫ s : UnitAddCircle, conj (toCircle s : ℂ) * g s ∂haarAddCircle := by
-  rw [(hasDerivAt_cauchyInt hg (by simp)).deriv]
-  simp
-
-/-- The Poisson kernel of the disc is bounded below on the circle. -/
-private lemma le_poissonKernel {z : ℂ} (hz : ‖z‖ < 1) (s : UnitAddCircle) :
-    (1 - ‖z‖) / (1 + ‖z‖) ≤ poissonKernel 0 z (toCircle s) := by
-  have hn := norm_nonneg z
-  have h1 : 0 < ‖(toCircle s : ℂ) - z‖ := by
-    have h := norm_sub_norm_le (toCircle s : ℂ) z
-    rw [Circle.norm_coe] at h
-    linarith
-  have h2 : ‖(toCircle s : ℂ) - z‖ ≤ 1 + ‖z‖ :=
-    (norm_sub_le _ _).trans_eq (by rw [Circle.norm_coe])
-  have h3 : (1 - ‖z‖) / (1 + ‖z‖) = (1 - ‖z‖ ^ 2) / (1 + ‖z‖) ^ 2 := by
-    have : (1 : ℝ) + ‖z‖ ≠ 0 := by positivity
-    field_simp
-    ring
-  simp only [poissonKernel_def, sub_zero, Circle.norm_coe, one_pow, h3]
-  gcongr
-  nlinarith
-
-/-- The harmonic extension of a bounded function of mean zero maps the disc into itself. -/
-private lemma norm_cauchyInt_add_conj_lt {F : UnitAddCircle → ℂ} (hF : Integrable F haarAddCircle)
-    (hF1 : ∀ s, ‖F s‖ ≤ 1) (h0 : ∫ s, F s ∂haarAddCircle = 0) {z : ℂ} (hz : ‖z‖ < 1) :
-    ‖cauchyInt F z + conj (cauchyInt (fun s ↦ conj (F s)) z)‖ < 1 := by
-  have hFc : Integrable (fun s ↦ conj (F s)) haarAddCircle :=
-    Complex.conjCLE.toContinuousLinearMap.integrable_comp hF
-  set δ : ℝ := (1 - ‖z‖) / (1 + ‖z‖)
-  have hδ0 : 0 < δ := div_pos (sub_pos.2 hz) (by positivity)
-  set P : UnitAddCircle → ℝ := fun s ↦ poissonKernel 0 z (toCircle s) with hP
-  have hPi : Integrable P haarAddCircle :=
-    (TauCeti.continuous_poissonKernel_toCircle hz).integrable_of_compactSpace
-  have i1 := integrable_cauchy hF hz
-  have i2 : Integrable (fun s : UnitAddCircle ↦
-      conj ((1 - z * conj (toCircle s : ℂ))⁻¹ * conj (F s))) haarAddCircle :=
-    Complex.conjCLE.toContinuousLinearMap.integrable_comp (integrable_cauchy hFc hz)
-  have hPF : cauchyInt F z + conj (cauchyInt (fun s ↦ conj (F s)) z) =
-      ∫ s, ((P s - δ : ℝ) : ℂ) * F s ∂haarAddCircle := by
-    have hc : ∫ s, ((1 + δ : ℝ) : ℂ) * F s ∂haarAddCircle = 0 := by
-      rw [integral_const_mul, h0, mul_zero]
-    rw [cauchyInt, cauchyInt, ← integral_conj, ← integral_add i1 i2, ← sub_zero (integral _ _),
-      ← hc, ← integral_sub (i1.fun_add i2) (hF.const_mul _)]
-    refine integral_congr_ae (ae_of_all _ fun s ↦ ?_)
-    have h := TauCeti.ofReal_poissonKernel_eq (Circle.norm_coe (toCircle s)) hz
-    simp only [hP, Complex.ofReal_sub, Complex.ofReal_add, Complex.ofReal_one, h, map_mul,
-      map_inv₀, map_sub, map_one, Complex.conj_conj]
-    ring
-  have hle : ‖∫ s, ((P s - δ : ℝ) : ℂ) * F s ∂haarAddCircle‖ ≤
-      ∫ s, (P s - δ) ∂haarAddCircle := by
-    refine norm_integral_le_of_norm_le (hPi.sub (integrable_const δ)) (ae_of_all _ fun s ↦ ?_)
-    have h : 0 ≤ P s - δ := sub_nonneg.2 (le_poissonKernel hz s)
-    rw [norm_mul, Complex.norm_of_nonneg h]
-    exact mul_le_of_le_one_right h (hF1 s)
-  rw [integral_sub hPi (integrable_const δ), TauCeti.integral_poissonKernel_toCircle hz,
-    integral_const, probReal_univ, one_smul] at hle
-  rw [hPF]
-  linarith
-
-/-- A bounded function on the circle with mean zero gives a pair of Wirtinger derivatives. -/
-private lemma isWirtingerPair_of_bounded {F : UnitAddCircle → ℂ} {α β : ℂ}
-    (hF : Integrable F haarAddCircle) (hF1 : ∀ s, ‖F s‖ ≤ 1)
-    (h0 : ∫ s, F s ∂haarAddCircle = 0)
-    (hα : ∫ s, conj (toCircle s : ℂ) * F s ∂haarAddCircle = α)
-    (hβ : ∫ s, toCircle s * F s ∂haarAddCircle = β) : IsWirtingerPair α β := by
-  have hFc : Integrable (fun s ↦ conj (F s)) haarAddCircle :=
-    Complex.conjCLE.toContinuousLinearMap.integrable_comp hF
-  set h := cauchyInt F with hh
-  set k := cauchyInt fun s ↦ conj (F s) with hk
-  have dh : DifferentiableOn ℂ h (ball 0 1) := differentiableOn_cauchyInt hF
-  have dk : DifferentiableOn ℂ k (ball 0 1) := differentiableOn_cauchyInt hFc
-  have he : EqOn (fun z ↦ h z + conj (k z)) (fun z ↦ h z + conj (k z)) (ball 0 1) :=
-    fun _ _ ↦ rfl
-  obtain ⟨e1, e2⟩ := dz_dbar_add_conj dh dk he
-  refine ⟨fun z ↦ h z + conj (k z), ⟨fun z hz ↦ ?_, fun z hz ↦ ?_, ?_⟩, ?_, ?_⟩
-  · exact ((dh.analyticOnNhd isOpen_ball z hz).harmonicAt).add
-      (dk.analyticOnNhd isOpen_ball z hz).harmonicAt_conj
-  · exact mem_ball_zero_iff.2
-      (norm_cauchyInt_add_conj_lt hF hF1 h0 (mem_ball_zero_iff.1 hz))
-  · simp [hh, hk, cauchyInt, integral_conj, h0]
-  · rw [e1, hh, deriv_cauchyInt_zero hF, hα]
-  · have h1 : conj (∫ s, conj (toCircle s : ℂ) * conj (F s) ∂haarAddCircle) =
-        ∫ s, toCircle s * F s ∂haarAddCircle := by
-      rw [← integral_conj]
-      simp only [map_mul, Complex.conj_conj]
-    rw [e2, hk, deriv_cauchyInt_zero hFc, h1, hβ]
-
 /-- The map `(u, s) ↦ (u + s, u - s)` of `𝕋²` preserves the Haar measure. -/
-private lemma measurePreserving_add_sub :
+private theorem measurePreserving_add_sub :
     MeasurePreserving (fun p : UnitAddCircle × UnitAddCircle ↦ ![p.1 + p.2, p.1 - p.2])
       (haarAddCircle.prod haarAddCircle) haarTorus := by
   let Φ : UnitAddCircle × UnitAddCircle →+ UnitAddTorus (Fin 2) :=
@@ -420,9 +155,31 @@ private lemma measurePreserving_add_sub :
       rw [sub_sub, ← two_zsmul, hv, sub_sub_cancel]
   exact AddMonoidHom.measurePreserving (f := Φ) hc hs (by simp)
 
-/-- The restriction to lines of a function on `𝕋²` with spectrum in `{(1, 0), (0, 1)}` on the line
-`α₀ + α₁ = 1`. -/
-private lemma isWirtingerPair_of_torus {ψ : UnitAddTorus (Fin 2) → ℂ} {α β : ℂ}
+/-- The mean of `conj(e(u)) ψ(u + s, u - s)` is zero: the translation by `(1/2, 1/2)` changes its
+sign. -/
+private theorem integral_conj_toCircle_mul_add_sub_eq_zero (ψ : UnitAddTorus (Fin 2) → ℂ) :
+    ∫ p : UnitAddCircle × UnitAddCircle, conj (toCircle p.1 : ℂ) * ψ ![p.1 + p.2, p.1 - p.2]
+      ∂(haarAddCircle.prod haarAddCircle) = 0 := by
+  set G : UnitAddCircle × UnitAddCircle → ℂ :=
+    fun p ↦ conj (toCircle p.1 : ℂ) * ψ ![p.1 + p.2, p.1 - p.2] with hG
+  set h : UnitAddCircle := ((1 / 2 : ℝ) : UnitAddCircle) with hh
+  have h2 : h + h = 0 := by
+    rw [hh, ← AddCircle.coe_add, add_halves, AddCircle.coe_period]
+  have he : (toCircle h : ℂ) = -1 := by
+    rw [hh, toCircle_apply_mk, Circle.coe_exp,
+      show 2 * π / 1 * (1 / 2) = π by ring, Complex.exp_pi_mul_I]
+  have hneg (p : UnitAddCircle × UnitAddCircle) : G (p + (h, h)) = -G p := by
+    have e1 : p.1 + h + (p.2 + h) = p.1 + p.2 := by rw [add_add_add_comm, h2, add_zero]
+    have e2 : p.1 + h - (p.2 + h) = p.1 - p.2 := add_sub_add_right_eq_sub _ _ _
+    simp only [hG, Prod.fst_add, Prod.snd_add, e1, e2, toCircle_add, Circle.coe_mul, he]
+    simp
+  have hs := integral_add_right_eq_self (μ := haarAddCircle.prod haarAddCircle) G (h, h)
+  simp_rw [hneg, integral_neg] at hs
+  exact CharZero.neg_eq_self_iff.1 hs
+
+/-- A function `ψ` on `𝕋²` with `|ψ| ≤ 1`, `ψ̂(1, 0) = α` and `ψ̂(0, 1) = β` gives a pair of
+Wirtinger derivatives: integrate `ψ` along the lines `u ↦ (u + s, u - s)`. -/
+private theorem isWirtingerPair_of_torus {ψ : UnitAddTorus (Fin 2) → ℂ} {α β : ℂ}
     (hψm : StronglyMeasurable ψ) (hψ1 : ∀ t, ‖ψ t‖ ≤ 1)
     (hα : ∫ t, conj (toCircle (t 0) : ℂ) * ψ t ∂haarTorus = α)
     (hβ : ∫ t, conj (toCircle (t 1) : ℂ) * ψ t ∂haarTorus = β) : IsWirtingerPair α β := by
@@ -465,24 +222,10 @@ private lemma isWirtingerPair_of_torus {ψ : UnitAddTorus (Fin 2) → ℂ} {α �
     refine integral_congr_ae (ae_of_all _ fun p ↦ ?_)
     simp only [hG, ← hw p, mul_assoc]
   refine isWirtingerPair_of_bounded hFi hF1 ?_ ?_ ?_
-  · have h2 : ((1 / 2 : ℝ) : UnitAddCircle) + ((1 / 2 : ℝ) : UnitAddCircle) = 0 := by
-      rw [← AddCircle.coe_add, add_halves, AddCircle.coe_period]
-    have hh : (toCircle ((1 / 2 : ℝ) : UnitAddCircle) : ℂ) = -1 := by
-      rw [toCircle_apply_mk, Circle.coe_exp,
-        show 2 * π / 1 * (1 / 2) = π by ring, Complex.exp_pi_mul_I]
-    set h : UnitAddCircle := ((1 / 2 : ℝ) : UnitAddCircle)
-    have hs := integral_add_right_eq_self (μ := haarAddCircle.prod haarAddCircle) G (h, h)
-    have he (p : UnitAddCircle × UnitAddCircle) : G (p + (h, h)) = -G p := by
-      have e1 : p.1 + h + (p.2 + h) = p.1 + p.2 := by
-        rw [add_add_add_comm, h2, add_zero]
-      have e2 : p.1 + h - (p.2 + h) = p.1 - p.2 := add_sub_add_right_eq_sub _ _ _
-      simp only [hG, Prod.fst_add, Prod.snd_add, e1, e2, toCircle_add, Circle.coe_mul, hh]
-      simp
-    simp_rw [he, integral_neg] at hs
-    have h1 := hswap (w := fun _ ↦ 1) continuous_const (by simp)
+  · have h1 := hswap (w := fun _ ↦ 1) continuous_const (by simp)
     simp only [one_mul] at h1
     rw [h1]
-    exact CharZero.neg_eq_self_iff.1 hs
+    exact integral_conj_toCircle_mul_add_sub_eq_zero ψ
   · rw [hswap cc (by simp), hpull 0 (w := fun s ↦ conj (toCircle s : ℂ)) fun p ↦ ?_, hα]
     simp [toCircle_add, mul_comm]
   · rw [hswap continuous_coe_toCircle (by simp),
@@ -492,7 +235,7 @@ private lemma isWirtingerPair_of_torus {ψ : UnitAddTorus (Fin 2) → ℂ} {α �
 
 /-- A function on `𝕋²` with `‖ψ‖_∞ ≤ 1` and `P ψ = α z₁ + β z₂` gives a pair of Wirtinger
 derivatives. -/
-private lemma isWirtingerPair_of_isRieszProj {ψ : UnitAddTorus (Fin 2) → ℂ} {α β : ℂ}
+private theorem isWirtingerPair_of_isRieszProj {ψ : UnitAddTorus (Fin 2) → ℂ} {α β : ℂ}
     (hψ : MemLp ψ ∞ haarTorus) (h : IsRieszProj ψ (linForm α β))
     (h1 : eLpNorm ψ ∞ haarTorus ≤ 1) : IsWirtingerPair α β := by
   classical
@@ -607,7 +350,7 @@ theorem conditions_iff_of_norm_eq {α β : ℂ} (h : ‖α‖ = ‖β‖) :
   rw [h1, h2, h, add_self_div_two]
 
 /-- The Cayley transform of a point of the disc has positive real part. -/
-private lemma re_cayley_pos {z : ℂ} (hz : ‖z‖ < 1) :
+private theorem re_cayley_pos {z : ℂ} (hz : ‖z‖ < 1) :
     0 < ((Complex.I - z) / (Complex.I + z)).re := by
   have h1 : Complex.normSq z < 1 := by
     rw [Complex.normSq_eq_norm_sq]
@@ -623,6 +366,29 @@ private lemma re_cayley_pos {z : ℂ} (hz : ‖z‖ < 1) :
     ring
   rw [h3]
   exact div_pos (sub_pos.2 h1) (Complex.normSq_pos.2 h2)
+
+/-- The Cayley transform of `tan(θ/2)` is `e^{iθ}`. -/
+private theorem cayley_tan {θ : ℝ} (hc : Real.cos (θ / 2) ≠ 0) :
+    (Complex.I - Real.tan (θ / 2)) / (Complex.I + Real.tan (θ / 2)) =
+      Complex.exp (θ * Complex.I) := by
+  set a := θ / 2 with ha
+  set t := Real.tan a with ht
+  have hs : (Real.sin a : ℂ) = t * Real.cos a := by
+    rw [ht, ← Complex.ofReal_mul, Real.tan_mul_cos hc]
+  have h1 : (Real.cos a : ℂ) * (Complex.I - t) = Complex.I * Complex.exp (a * Complex.I) := by
+    rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, hs]
+    linear_combination (-(Real.cos a : ℂ) * t) * Complex.I_sq
+  have h2 : (Real.cos a : ℂ) * (Complex.I + t) =
+      Complex.I * Complex.exp ((-a : ℝ) * Complex.I) := by
+    rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_neg,
+      Real.sin_neg, Complex.ofReal_neg, hs]
+    linear_combination ((Real.cos a : ℂ) * t) * Complex.I_sq
+  rw [← mul_div_mul_left _ _ (Complex.ofReal_ne_zero.2 hc), h1, h2,
+    mul_div_mul_left _ _ Complex.I_ne_zero, ← Complex.exp_sub]
+  congr 1
+  rw [ha]
+  push_cast
+  ring
 
 /-- The function `c Arg((i - z) / (i + z))` is harmonic in the disc, vanishes at the origin and has
 `∂f(0) = ∂̄f(0) = c`. -/
@@ -690,7 +456,7 @@ theorem mapsTo_arg_iff (c : ℂ) :
     have key : ∀ θ ∈ Ioo (0 : ℝ) (π / 2), θ * ‖c‖ ≤ 1 := fun θ hθ ↦ by
       have hc : 0 < Real.cos (θ / 2) :=
         Real.cos_pos_of_mem_Ioo ⟨by linarith [hθ.1], by linarith [hθ.2]⟩
-      set t := Real.tan (θ / 2) with ht
+      set t := Real.tan (θ / 2)
       have ht0 : 0 ≤ t :=
         Real.tan_nonneg_of_nonneg_of_le_pi_div_two (by linarith [hθ.1]) (by linarith [hθ.2])
       have ht1 : t < 1 := by
@@ -699,28 +465,8 @@ theorem mapsTo_arg_iff (c : ℂ) :
           (by linarith) (by linarith [hθ.2])
       have hm : (t : ℂ) ∈ ball (0 : ℂ) 1 := by
         rwa [mem_ball_zero_iff, Complex.norm_of_nonneg ht0]
-      have hw : (Complex.I - t) / (Complex.I + t) = Complex.exp (θ * Complex.I) := by
-        have hne : Complex.I + (t : ℂ) ≠ 0 := fun h ↦ by
-          simpa using congrArg Complex.im h
-        rw [div_eq_iff hne]
-        have hs : (Real.sin (θ / 2) : ℂ) = t * Real.cos (θ / 2) := by
-          rw [ht, ← Complex.ofReal_mul, Real.tan_mul_cos hc.ne']
-        have he : Complex.exp (θ * Complex.I) =
-            (Real.cos (θ / 2) + Real.sin (θ / 2) * Complex.I) ^ 2 := by
-          rw [Complex.ofReal_cos, Complex.ofReal_sin, ← Complex.exp_mul_I,
-            ← Complex.exp_natCast_mul]
-          push_cast
-          ring_nf
-        have h1 : (Real.cos (θ / 2) : ℂ) ^ 2 * (1 + (t : ℂ) ^ 2) = 1 := by
-          have h2 := Real.sin_sq_add_cos_sq (θ / 2)
-          have h3 : (Real.sin (θ / 2) : ℂ) ^ 2 + (Real.cos (θ / 2) : ℂ) ^ 2 = 1 := by
-            exact_mod_cast h2
-          rw [hs] at h3
-          linear_combination h3
-        rw [he, hs]
-        linear_combination (-(Complex.I - t)) * h1 -
-          (Real.cos (θ / 2) : ℂ) ^ 2 * t ^ 2 * (Complex.I + t) * Complex.I_sq -
-          2 * (Real.cos (θ / 2) : ℂ) ^ 2 * t * Complex.I_sq
+      have hw : (Complex.I - t) / (Complex.I + t) = Complex.exp (θ * Complex.I) :=
+        cayley_tan hc.ne'
       have h1 := h hm
       rw [mem_ball_zero_iff] at h1
       simp only [hw] at h1
@@ -743,7 +489,7 @@ theorem mapsTo_arg_iff (c : ℂ) :
       _ = 1 := by field_simp
 
 /-- The pair `(c, c)` is realized by `c Arg((i - z) / (i + z))` if `|c| ≤ 2/π`. -/
-private lemma isWirtingerPair_arg (c : ℂ) (hc : ‖c‖ ≤ 2 / π) : IsWirtingerPair c c := by
+private theorem isWirtingerPair_arg (c : ℂ) (hc : ‖c‖ ≤ 2 / π) : IsWirtingerPair c c := by
   obtain ⟨h1, h2, h3, h4⟩ := harmonicOnNhd_arg c
   exact ⟨_, ⟨h1, (mapsTo_arg_iff c).2 hc, h2⟩, h3, h4⟩
 

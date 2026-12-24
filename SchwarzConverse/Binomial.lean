@@ -32,7 +32,7 @@ namespace SchwarzConverse
 variable {p x : ℝ}
 
 /-- The `p`-th power of the `p`-norm of a continuous function on the circle. -/
-private lemma toReal_eLpNorm_rpow {f : UnitAddCircle → ℂ} (hf : Continuous f) (hp : 0 < p) :
+private theorem toReal_eLpNorm_rpow {f : UnitAddCircle → ℂ} (hf : Continuous f) (hp : 0 < p) :
     (eLpNorm f (.ofReal p) haarAddCircle).toReal ^ p = ∫ s, ‖f s‖ ^ p ∂haarAddCircle := by
   have h := (hf.memLp_of_hasCompactSupport (p := .ofReal p) (μ := haarAddCircle)
     (HasCompactSupport.of_compactSpace f)).eLpNorm_eq_integral_rpow_norm
@@ -45,7 +45,8 @@ private lemma toReal_eLpNorm_rpow {f : UnitAddCircle → ℂ} (hf : Continuous f
 private noncomputable def circleInt (p x : ℝ) : ℝ :=
   ∫ s : UnitAddCircle, ‖1 + (x : ℂ) * toCircle s‖ ^ p ∂haarAddCircle
 
-private lemma eLpNorm_rpow_eq_circleInt (hp : 0 < p) (x : ℝ) :
+/-- `‖z₁ + x z₂‖_p^p = ∫ |1 + x w|^p`. -/
+private theorem eLpNorm_rpow_eq_circleInt (hp : 0 < p) (x : ℝ) :
     (eLpNorm (linForm 1 x) (.ofReal p) haarTorus).toReal ^ p = circleInt p x := by
   rw [eLpNorm_linForm]
   exact toReal_eLpNorm_rpow (by fun_prop) hp
@@ -53,14 +54,15 @@ private lemma eLpNorm_rpow_eq_circleInt (hp : 0 < p) (x : ℝ) :
 /-- The function `|1 + x e^{iθ}|² = 1 + 2x cos θ + x²`. -/
 private noncomputable def sqAbs (x θ : ℝ) : ℝ := 1 + 2 * x * Real.cos θ + x ^ 2
 
-private lemma sqAbs_nonneg (x θ : ℝ) : 0 ≤ sqAbs x θ := by
-  have h : sqAbs x θ = (x + Real.cos θ) ^ 2 + Real.sin θ ^ 2 := by
+/-- `1 + 2x cos θ + x²` is positive for `0 ≤ x < 1`. -/
+private theorem sqAbs_pos {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) (θ : ℝ) : 0 < sqAbs x θ := by
+  have h : (1 - x) ^ 2 ≤ sqAbs x θ := by
     rw [sqAbs]
-    linear_combination -Real.sin_sq_add_cos_sq θ
-  rw [h]
-  positivity
+    nlinarith [mul_nonneg hx0 (by linarith [Real.neg_one_le_cos θ] : 0 ≤ Real.cos θ + 1)]
+  exact (pow_pos (by linarith) 2).trans_le h
 
-private lemma norm_one_add_sq (x s : ℝ) :
+/-- `|1 + x e^{2πis}|² = 1 + 2x cos(2πs) + x²`. -/
+private theorem norm_one_add_sq (x s : ℝ) :
     ‖1 + (x : ℂ) * toCircle (s : UnitAddCircle)‖ ^ 2 = sqAbs x (2 * π * s) := by
   rw [toCircle_apply_mk, Circle.coe_exp, div_one, Complex.sq_norm, Complex.normSq_apply]
   simp only [Complex.add_re, Complex.one_re, Complex.mul_re, Complex.ofReal_re,
@@ -68,14 +70,16 @@ private lemma norm_one_add_sq (x s : ℝ) :
     Complex.one_im, Complex.mul_im, Complex.exp_ofReal_mul_I_im, add_zero, zero_add, sqAbs]
   linear_combination x ^ 2 * Real.sin_sq_add_cos_sq (2 * π * s)
 
-private lemma norm_one_add_rpow (p x s : ℝ) :
+/-- `|1 + x e^{2πis}|^p = (1 + 2x cos(2πs) + x²)^{p/2}`. -/
+private theorem norm_one_add_rpow (p x s : ℝ) :
     ‖1 + (x : ℂ) * toCircle (s : UnitAddCircle)‖ ^ p = sqAbs x (2 * π * s) ^ (p / 2) := by
   rw [← norm_one_add_sq, ← Real.rpow_natCast_mul (norm_nonneg _)]
   congr 1
   push_cast
   ring
 
-private lemma circleInt_eq (p x : ℝ) :
+/-- The integral over the circle as an integral in `θ ∈ [0, 2π]`. -/
+private theorem circleInt_eq (p x : ℝ) :
     circleInt p x = (∫ θ in (0 : ℝ)..2 * π, sqAbs x θ ^ (p / 2)) / (2 * π) := by
   have h := AddCircle.intervalIntegral_preimage 1 0
     fun s : UnitAddCircle ↦ ‖1 + (x : ℂ) * toCircle s‖ ^ p
@@ -94,7 +98,7 @@ theorem eLpNorm_linForm_one_rpow (hp : 0 < p) (x : ℝ) :
   rfl
 
 /-- Parseval's identity for an absolutely convergent power series on the circle. -/
-private lemma hasSum_norm_sq {c : ℕ → ℂ} {f : C(UnitAddCircle, ℂ)}
+private theorem hasSum_norm_sq {c : ℕ → ℂ} {f : C(UnitAddCircle, ℂ)}
     (hf : HasSum (fun j : ℕ ↦ c j • AddCircle.fourier (T := 1) (j : ℤ)) f) :
     HasSum (fun j ↦ ‖c j‖ ^ 2) (∫ s, ‖f s‖ ^ 2 ∂haarAddCircle) := by
   let L := ContinuousMap.toLp (E := ℂ) 2 (haarAddCircle : Measure UnitAddCircle) ℂ
@@ -115,7 +119,7 @@ private lemma hasSum_norm_sq {c : ℕ → ℂ} {f : C(UnitAddCircle, ℂ)}
   norm_cast
 
 /-- The series (10) for `0 ≤ x < 1`, by the binomial series and Parseval's identity. -/
-private lemma hasSum_circleInt (p : ℝ) (hx0 : 0 ≤ x) (hx1 : x < 1) :
+private theorem hasSum_circleInt (p : ℝ) (hx0 : 0 ≤ x) (hx1 : x < 1) :
     HasSum (fun j : ℕ ↦ Ring.choose (p / 2) j ^ 2 * x ^ (2 * j)) (circleInt p x) := by
   set a : ℂ := ((p / 2 : ℝ) : ℂ) with ha
   have hser : ∀ w : ℂ, ‖w‖ < 1 → HasSum (fun j ↦ Ring.choose a j * w ^ j) ((1 + w) ^ a) := by
@@ -156,7 +160,7 @@ private lemma hasSum_circleInt (p : ℝ) (hx0 : 0 ≤ x) (hx1 : x < 1) :
 
 /-- If `∑ a_j x^{2j} = G x` on `(0, 1)` with `a_j ≥ 0`, and `G x → L` as `x ↑ 1`, then
 `∑ a_j = L`. -/
-private lemma hasSum_of_hasSum_mul_pow {a : ℕ → ℝ} {G : ℝ → ℝ} {L : ℝ} (ha : ∀ j, 0 ≤ a j)
+private theorem hasSum_of_hasSum_mul_pow {a : ℕ → ℝ} {G : ℝ → ℝ} {L : ℝ} (ha : ∀ j, 0 ≤ a j)
     (hG : ∀ x ∈ Ioo (0 : ℝ) 1, HasSum (fun j ↦ a j * x ^ (2 * j)) (G x))
     (hL : Tendsto G (𝓝[<] 1) (𝓝 L)) : HasSum a L := by
   have hmem : Ioo (0 : ℝ) 1 ∈ 𝓝[<] (1 : ℝ) := Ioo_mem_nhdsLT one_pos
@@ -182,7 +186,8 @@ private lemma hasSum_of_hasSum_mul_pow {a : ℕ → ℝ} {G : ℝ → ℝ} {L : 
   simp only [one_pow, mul_one] at h3
   exact h3 ▸ hsum.hasSum
 
-private lemma continuous_circleInt (hp : 0 ≤ p) : Continuous (circleInt p) := by
+/-- `∫ |1 + x w|^p` is a continuous function of `x`. -/
+private theorem continuous_circleInt (hp : 0 ≤ p) : Continuous (circleInt p) := by
   have h : Continuous fun q : ℝ × UnitAddCircle ↦ ‖1 + (q.1 : ℂ) * toCircle q.2‖ ^ p :=
     Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inr hp
   have h2 := continuous_parametric_integral_of_continuous (μ := haarAddCircle)
@@ -191,7 +196,7 @@ private lemma continuous_circleInt (hp : 0 ≤ p) : Continuous (circleInt p) := 
   exact h2
 
 /-- The series (10) on the whole interval `[0, 1]`. -/
-private lemma hasSum_circleInt_Icc (hp : 0 < p) (hx : x ∈ Icc (0 : ℝ) 1) :
+private theorem hasSum_circleInt_Icc (hp : 0 < p) (hx : x ∈ Icc (0 : ℝ) 1) :
     HasSum (fun j : ℕ ↦ Ring.choose (p / 2) j ^ 2 * x ^ (2 * j)) (circleInt p x) := by
   rcases hx.2.lt_or_eq with h | rfl
   · exact hasSum_circleInt p hx.1 h
@@ -209,7 +214,7 @@ theorem hasSum_choose_sq_mul_pow (hp : 0 < p) (hx : x ∈ Icc (0 : ℝ) 1) :
   exact hasSum_circleInt_Icc hp hx
 
 /-- `∫₀^{π/2} cos^p = √π Γ((p+1)/2) / (2 Γ(p/2+1))`. -/
-private lemma integral_cos_rpow (hp : 0 < p) : ∫ θ in (0 : ℝ)..(π / 2), Real.cos θ ^ p =
+private theorem integral_cos_rpow (hp : 0 < p) : ∫ θ in (0 : ℝ)..(π / 2), Real.cos θ ^ p =
     1 / 2 * (√π * Real.Gamma ((p + 1) / 2) / Real.Gamma (p / 2 + 1)) := by
   have h := Complex.integral_sin_cpow_mul_cos_cpow (a := ((1 / 2 : ℝ) : ℂ))
     (b := (((p + 1) / 2 : ℝ) : ℂ)) (by rw [Complex.ofReal_re]; norm_num)
@@ -233,7 +238,9 @@ private lemma integral_cos_rpow (hp : 0 < p) : ∫ θ in (0 : ℝ)..(π / 2), Re
   push_cast
   ring
 
-private lemma sqAbs_one_rpow (p u : ℝ) : sqAbs 1 (2 * u) ^ (p / 2) = 2 ^ p * |Real.cos u| ^ p := by
+/-- `(2 + 2 cos 2u)^{p/2} = 2^p |cos u|^p`. -/
+private theorem sqAbs_one_rpow (p u : ℝ) : sqAbs 1 (2 * u) ^ (p / 2) = 2 ^ p * |Real.cos u| ^ p
+  := by
   have h : sqAbs 1 (2 * u) = (2 * |Real.cos u|) ^ 2 := by
     rw [sqAbs, mul_pow, sq_abs, Real.cos_two_mul]
     ring
@@ -242,7 +249,8 @@ private lemma sqAbs_one_rpow (p u : ℝ) : sqAbs 1 (2 * u) ^ (p / 2) = 2 ^ p * |
   push_cast
   ring
 
-private lemma circleInt_one (hp : 0 < p) : circleInt p 1 = midBinom p := by
+/-- `∫ |1 + w|^p = binom(p, p/2)`. -/
+private theorem circleInt_one (hp : 0 < p) : circleInt p 1 = midBinom p := by
   have hcont : Continuous fun u : ℝ ↦ |Real.cos u| ^ p :=
     Real.continuous_cos.abs.rpow_const fun _ ↦ Or.inr hp.le
   have hhalf : ∫ u in (0 : ℝ)..(π / 2), |Real.cos u| ^ p =
@@ -295,20 +303,16 @@ theorem hasSum_choose_sq (hp : 0 < p) :
 private noncomputable def dInt (p x θ : ℝ) : ℝ :=
   (2 * x + 2 * Real.cos θ) * (p / 2) * sqAbs x θ ^ (p / 2 - 1)
 
-private lemma abs_dInt_le (hp : 1 ≤ p) (hx0 : 0 ≤ x) (hx1 : x < 1) (θ : ℝ) :
+/-- For `0 ≤ x < 1` and `p ≥ 1` the derivative of the integrand is at most `p 2^{p-1}`. -/
+private theorem abs_dInt_le (hp : 1 ≤ p) (hx0 : 0 ≤ x) (hx1 : x < 1) (θ : ℝ) :
     |dInt p x θ| ≤ p * 2 ^ (p - 1) := by
-  have hc1 := Real.neg_one_le_cos θ
   have hc2 := Real.cos_le_one θ
   have hsq : (x + Real.cos θ) ^ 2 ≤ sqAbs x θ := by
     have h : sqAbs x θ = (x + Real.cos θ) ^ 2 + Real.sin θ ^ 2 := by
       rw [sqAbs]
       linear_combination -Real.sin_sq_add_cos_sq θ
     nlinarith [sq_nonneg (Real.sin θ)]
-  have hpos : 0 < sqAbs x θ := by
-    have h : (1 - x) ^ 2 ≤ sqAbs x θ := by
-      rw [sqAbs]
-      nlinarith [mul_nonneg hx0 (by linarith : 0 ≤ Real.cos θ + 1)]
-    exact (pow_pos (by linarith) 2).trans_le h
+  have hpos := sqAbs_pos hx0 hx1 θ
   set r := √(sqAbs x θ) with hr
   have hr0 : 0 < r := Real.sqrt_pos.2 hpos
   have hr2 : r ≤ 2 := by
@@ -335,7 +339,7 @@ private lemma abs_dInt_le (hp : 1 ≤ p) (hx0 : 0 ≤ x) (hx1 : x < 1) (θ : ℝ
         gcongr
 
 /-- Differentiation of the integral (9) under the integral sign. -/
-private lemma hasDerivAt_integral_sqAbs (hp : 1 ≤ p) (hx : x ∈ Ioo (0 : ℝ) 1) :
+private theorem hasDerivAt_integral_sqAbs (hp : 1 ≤ p) (hx : x ∈ Ioo (0 : ℝ) 1) :
     HasDerivAt (fun y ↦ ∫ θ in (0 : ℝ)..2 * π, sqAbs y θ ^ (p / 2))
       (∫ θ in (0 : ℝ)..2 * π, dInt p x θ) x := by
   have hcont : ∀ y : ℝ, Continuous fun θ ↦ sqAbs y θ ^ (p / 2) := fun y ↦
@@ -350,11 +354,7 @@ private lemma hasDerivAt_integral_sqAbs (hp : 1 ≤ p) (hx : x ∈ Ioo (0 : ℝ)
     intervalIntegrable_const ?_).2
   · exact .of_forall fun θ _ y hy ↦ abs_dInt_le hp hy.1.le hy.2 θ
   · refine .of_forall fun θ _ y hy ↦ ?_
-    have hpos : 0 < sqAbs y θ := by
-      have h : (1 - y) ^ 2 ≤ sqAbs y θ := by
-        rw [sqAbs]
-        nlinarith [mul_nonneg hy.1.le (by linarith [Real.neg_one_le_cos θ] : 0 ≤ Real.cos θ + 1)]
-      exact (pow_pos (by linarith [hy.2]) 2).trans_le h
+    have hpos := sqAbs_pos hy.1.le hy.2 θ
     have hd : HasDerivAt (fun y ↦ sqAbs y θ) (2 * y + 2 * Real.cos θ) y := by
       have h := (((hasDerivAt_id y).const_mul 2).mul_const (Real.cos θ)).const_add 1
       refine (h.add (hasDerivAt_pow 2 y)).congr_deriv ?_
@@ -363,7 +363,7 @@ private lemma hasDerivAt_integral_sqAbs (hp : 1 ≤ p) (hx : x ∈ Ioo (0 : ℝ)
     exact hd.rpow_const (Or.inl hpos.ne')
 
 /-- The limit as `x ↑ 1` of the derivative of the integral (9). -/
-private lemma tendsto_integral_dInt (hp : 1 ≤ p) :
+private theorem tendsto_integral_dInt (hp : 1 ≤ p) :
     Tendsto (fun x ↦ ∫ θ in (0 : ℝ)..2 * π, dInt p x θ) (𝓝[<] 1)
       (𝓝 (p / 2 * ∫ θ in (0 : ℝ)..2 * π, sqAbs 1 θ ^ (p / 2))) := by
   have hmem : Ioo (0 : ℝ) 1 ∈ 𝓝[<] (1 : ℝ) := Ioo_mem_nhdsLT one_pos
@@ -405,58 +405,56 @@ private lemma tendsto_integral_dInt (hp : 1 ≤ p) :
       field_simp
     exact hval ▸ hcont.tendsto.mono_left nhdsWithin_le_nhds
 
+/-- The majorant `∑ 2j r^{2j-1}` of the differentiated power series converges for `0 < r < 1`. -/
+private theorem summable_two_mul_pow {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
+    Summable fun j : ℕ ↦ ((2 * j : ℕ) : ℝ) * r ^ (2 * j - 1) := by
+  have h : Summable fun n : ℕ ↦ (n : ℝ) * r ^ (n - 1) := by
+    have h1 := summable_pow_mul_geometric_of_norm_lt_one (R := ℝ) 1 (r := r)
+      (by rwa [Real.norm_of_nonneg hr0.le])
+    refine (h1.mul_right r⁻¹).congr fun n ↦ ?_
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    · rw [pow_one, pow_sub₀ r hr0.ne' (Nat.one_le_iff_ne_zero.2 hn), pow_one, mul_assoc]
+  exact h.comp_injective (i := fun j : ℕ ↦ 2 * j) (mul_right_injective₀ two_ne_zero)
+
+/-- The series (10) differentiated term by term equals the derivative of the integral (9). -/
+private theorem hasSum_choose_sq_mul_deriv (hp : 1 ≤ p) (hx : x ∈ Ioo (0 : ℝ) 1) :
+    HasSum (fun j : ℕ ↦ Ring.choose (p / 2) j ^ 2 * ((2 * j : ℕ) * x ^ (2 * j - 1)))
+      ((∫ θ in (0 : ℝ)..2 * π, dInt p x θ) / (2 * π)) := by
+  set b : ℕ → ℝ := fun j ↦ Ring.choose (p / 2) j ^ 2
+  have hbsum : Summable b := (hasSum_choose_sq (by linarith)).summable
+  obtain ⟨r, hxr, hr1⟩ := exists_between hx.2
+  have hr0 : 0 < r := hx.1.trans hxr
+  have hterm0 (j : ℕ) {y : ℝ} (hy : 0 ≤ y) : 0 ≤ ((2 * j : ℕ) : ℝ) * y ^ (2 * j - 1) :=
+    mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hy _)
+  have hu : Summable fun j : ℕ ↦ b j * ((2 * j : ℕ) * r ^ (2 * j - 1)) :=
+    ((summable_two_mul_pow hr0 hr1).mul_left (∑' j, b j)).of_nonneg_of_le
+      (fun j ↦ mul_nonneg (sq_nonneg _) (hterm0 j hr0.le))
+      fun j ↦ mul_le_mul_of_nonneg_right (hbsum.le_tsum j fun i _ ↦ sq_nonneg _) (hterm0 j hr0.le)
+  have hmem : x ∈ Ioo 0 r := ⟨hx.1, hxr⟩
+  have hbound (j : ℕ) (y : ℝ) (hy : y ∈ Ioo 0 r) :
+      ‖b j * ((2 * j : ℕ) * y ^ (2 * j - 1))‖ ≤ b j * ((2 * j : ℕ) * r ^ (2 * j - 1)) := by
+    rw [Real.norm_of_nonneg (mul_nonneg (sq_nonneg _) (hterm0 j hy.1.le))]
+    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+      (pow_le_pow_left₀ hy.1.le hy.2.le _) (Nat.cast_nonneg _)) (sq_nonneg _)
+  have hder := hasDerivAt_tsum_of_isPreconnected (g := fun j y ↦ b j * y ^ (2 * j))
+    (g' := fun j y ↦ b j * ((2 * j : ℕ) * y ^ (2 * j - 1))) hu isOpen_Ioo isPreconnected_Ioo
+    (fun j y _ ↦ (hasDerivAt_pow (2 * j) y).const_mul (b j)) hbound hmem
+    (hasSum_circleInt p hx.1.le hx.2).summable hmem
+  have heq : (fun y ↦ ∑' j, b j * y ^ (2 * j)) =ᶠ[𝓝 x]
+      fun y ↦ (∫ θ in (0 : ℝ)..2 * π, sqAbs y θ ^ (p / 2)) / (2 * π) := by
+    filter_upwards [Ioo_mem_nhds hx.1 hx.2] with y hy
+    rw [(hasSum_circleInt p hy.1.le hy.2).tsum_eq, circleInt_eq]
+  rw [← (hder.congr_of_eventuallyEq heq.symm).unique
+    ((hasDerivAt_integral_sqAbs hp hx).div_const (2 * π))]
+  exact (Summable.of_norm_bounded hu fun j ↦ hbound j x hmem).hasSum
+
 /-- **Lemma 6**, third equality: `(4/p) ∑ binom(p/2, j)² j = binom(p, p/2)`. -/
 theorem hasSum_choose_sq_mul (hp : 1 ≤ p) :
     HasSum (fun j : ℕ ↦ Ring.choose (p / 2) j ^ 2 * j) (p / 4 * midBinom p) := by
   have hp0 : 0 < p := by linarith
   set b : ℕ → ℝ := fun j ↦ Ring.choose (p / 2) j ^ 2 with hb
-  set D : ℝ → ℝ := fun x ↦ (∫ θ in (0 : ℝ)..2 * π, dInt p x θ) / (2 * π) with hD
-  have hbsum : Summable b := (hasSum_choose_sq hp0).summable
-  -- term by term differentiation of (10)
-  have hterm : ∀ x ∈ Ioo (0 : ℝ) 1,
-      HasSum (fun j : ℕ ↦ b j * ((2 * j : ℕ) * x ^ (2 * j - 1))) (D x) := by
-    intro x hx
-    obtain ⟨r, hxr, hr1⟩ := exists_between hx.2
-    have hr0 : 0 < r := hx.1.trans hxr
-    have hu : Summable fun j : ℕ ↦ b j * ((2 * j : ℕ) * r ^ (2 * j - 1)) := by
-      have h2 : Summable fun n : ℕ ↦ (n : ℝ) * r ^ (n - 1) := by
-        refine (summable_nat_add_iff 1).1 ?_
-        have h := summable_pow_mul_geometric_of_norm_lt_one (R := ℝ) 1
-          (r := r) (by rwa [Real.norm_of_nonneg hr0.le])
-        refine (h.add (summable_geometric_of_lt_one hr0.le hr1)).congr fun n ↦ ?_
-        simp only [pow_one, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
-        ring
-      have h3 := h2.comp_injective (i := fun j : ℕ ↦ 2 * j) (mul_right_injective₀ two_ne_zero)
-      refine (h3.mul_left (∑' j, b j)).of_nonneg_of_le (fun j ↦ ?_) fun j ↦ ?_
-      · exact mul_nonneg (sq_nonneg _) (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hr0.le _))
-      · exact mul_le_mul_of_nonneg_right (hbsum.le_tsum j fun i _ ↦ sq_nonneg _)
-          (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hr0.le _))
-    have hmem : x ∈ Ioo 0 r := ⟨hx.1, hxr⟩
-    have hbound : ∀ (j : ℕ), ∀ y ∈ Ioo 0 r,
-        ‖b j * ((2 * j : ℕ) * y ^ (2 * j - 1))‖ ≤ b j * ((2 * j : ℕ) * r ^ (2 * j - 1)) := by
-      intro j y hy
-      have hy0 := hy.1.le
-      rw [Real.norm_of_nonneg
-        (mul_nonneg (sq_nonneg _) (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hy0 _)))]
-      exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-        (pow_le_pow_left₀ hy0 hy.2.le _) (Nat.cast_nonneg _)) (sq_nonneg _)
-    have hder := hasDerivAt_tsum_of_isPreconnected (u := fun j ↦ b j * ((2 * j : ℕ) *
-        r ^ (2 * j - 1))) (g := fun j y ↦ b j * y ^ (2 * j))
-      (g' := fun j y ↦ b j * ((2 * j : ℕ) * y ^ (2 * j - 1))) (t := Ioo 0 r) (y₀ := x) (y := x)
-      hu isOpen_Ioo isPreconnected_Ioo (fun j y _ ↦ (hasDerivAt_pow (2 * j) y).const_mul (b j))
-      hbound hmem (hasSum_circleInt p hx.1.le hx.2).summable hmem
-    have heq : (fun y ↦ ∑' j, b j * y ^ (2 * j)) =ᶠ[𝓝 x]
-        fun y ↦ (∫ θ in (0 : ℝ)..2 * π, sqAbs y θ ^ (p / 2)) / (2 * π) := by
-      filter_upwards [Ioo_mem_nhds hx.1 hx.2] with y hy
-      rw [(hasSum_circleInt p hy.1.le hy.2).tsum_eq, circleInt_eq]
-    have hder' := (hder.congr_of_eventuallyEq heq.symm).unique
-      ((hasDerivAt_integral_sqAbs hp hx).div_const (2 * π))
-    have hs : Summable fun j : ℕ ↦ b j * ((2 * j : ℕ) * x ^ (2 * j - 1)) :=
-      Summable.of_norm_bounded hu fun j ↦ hbound j x hmem
-    simp only [hD]
-    rw [← hder']
-    exact hs.hasSum
-  -- the limit `x ↑ 1`
+  set D : ℝ → ℝ := fun x ↦ (∫ θ in (0 : ℝ)..2 * π, dInt p x θ) / (2 * π)
   have hval : p / 2 * midBinom p =
       (p / 2 * ∫ θ in (0 : ℝ)..2 * π, sqAbs 1 θ ^ (p / 2)) / (2 * π) := by
     rw [← circleInt_one hp0, circleInt_eq, mul_div_assoc]
@@ -466,7 +464,7 @@ theorem hasSum_choose_sq_mul (hp : 1 ≤ p) :
     rwa [one_mul, ← hval] at h2
   have h := hasSum_of_hasSum_mul_pow (a := fun j : ℕ ↦ b j * (2 * j : ℕ))
     (G := fun x ↦ x * D x) (fun j ↦ mul_nonneg (sq_nonneg _) (Nat.cast_nonneg _))
-    (fun x hx ↦ ((hterm x hx).mul_left x).congr_fun fun j ↦ by
+    (fun x hx ↦ ((hasSum_choose_sq_mul_deriv hp hx).mul_left x).congr_fun fun j ↦ by
       rcases eq_or_ne j 0 with rfl | hj
       · simp
       · have hpow : x ^ (2 * j) = x * x ^ (2 * j - 1) := by
@@ -482,6 +480,16 @@ theorem hasSum_choose_sq_mul (hp : 1 ≤ p) :
   push_cast
   ring
 
+/-- `binom(p, p/2)` is positive for `p > 0`. -/
+theorem midBinom_pos (hp : 0 < p) : 0 < midBinom p :=
+  div_pos (Real.Gamma_pos_of_pos (by linarith)) (pow_pos (Real.Gamma_pos_of_pos (by linarith)) 2)
+
+/-- `‖z₁ + z₂‖_p = binom(p, p/2)^{1/p}`. -/
+theorem eLpNorm_linForm_one_one_eq (hp : 0 < p) :
+    eLpNorm (linForm 1 1) (.ofReal p) haarTorus = .ofReal (midBinom p ^ p⁻¹) := by
+  rw [← eLpNorm_linForm_one_one hp, Real.rpow_rpow_inv ENNReal.toReal_nonneg hp.ne',
+    ENNReal.ofReal_toReal (eLpNorm_linForm_ne_top _ _ _)]
+
 /-- `binom(1, 1/2) = 4/π`. -/
 theorem midBinom_one : midBinom 1 = 4 / π := by
   have h : Real.Gamma (1 / 2 + 1) = √π / 2 := by
@@ -495,9 +503,6 @@ theorem midBinom_one : midBinom 1 = 4 / π := by
 theorem eLpNorm_one_linForm_one_one : eLpNorm (linForm 1 1) 1 haarTorus = .ofReal (4 / π) := by
   have h := eLpNorm_linForm_one_one one_pos
   rw [Real.rpow_one, midBinom_one, ENNReal.ofReal_one] at h
-  have hfin : eLpNorm (linForm 1 1) 1 haarTorus ≠ ∞ :=
-    ((continuous_linForm 1 1).memLp_of_hasCompactSupport (μ := haarTorus)
-      (HasCompactSupport.of_compactSpace _)).eLpNorm_ne_top
-  rw [← h, ENNReal.ofReal_toReal hfin]
+  rw [← h, ENNReal.ofReal_toReal (eLpNorm_linForm_ne_top _ _ _)]
 
 end SchwarzConverse

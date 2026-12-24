@@ -16,7 +16,7 @@ sign of `c - G(ξ)`, and `G(ξ) < G(1) = 5/768` on `(0, 1)`.
 
 ## Implementation notes
 
-* The document writes `Σ₁ = ξ⁻⁴ T` and `Σ₂ = S₂`. Here the fractions are multiplied by powers of
+* The paper writes `Σ₁ = ξ⁻⁴ T` and `Σ₂ = S₂`. Here the fractions are multiplied by powers of
   `ξ`, so that all functions are regular at `0`: `U = 4T - ξT' = -ξ⁵ Σ₁'`.
 * Of the monotonicity of `G` only the comparison `G(ξ) < G(1)` is used.
 * For `c < 5/768`, and for the polynomial of Kovalev and Yang, the derivative is negative near `1`
@@ -54,12 +54,14 @@ private noncomputable def S (x : ℝ) : ℝ := T x + x ^ 4 * S₂ x
 /-- The derivative of `S`. -/
 private noncomputable def S' (x : ℝ) : ℝ := T' x + (4 * x ^ 3 * S₂ x + x ^ 4 * S₂' x)
 
-private lemma choose_eq_prod (a : ℝ) (n : ℕ) :
+/-- `binom(a, n) = a (a - 1) ⋯ (a - n + 1) / n!`. -/
+private theorem choose_eq_prod (a : ℝ) (n : ℕ) :
     Ring.choose a n = (∏ j ∈ Finset.range n, (a - j)) / n.factorial := by
   rw [Ring.choose_eq_smul, ← descPochhammer_eval_eq_prod_range, ← Polynomial.aeval_eq_smeval,
     Polynomial.aeval_def, ← Polynomial.eval_map, descPochhammer_map, smul_eq_mul, inv_mul_eq_div]
 
-private lemma b_pos (n : ℕ) : 0 < b n := by
+/-- The coefficients `b_j` are positive. -/
+private theorem b_pos (n : ℕ) : 0 < b n := by
   have h : Ring.choose (1 / 2 : ℝ) n ≠ 0 := by
     rw [choose_eq_prod]
     refine div_ne_zero (Finset.prod_ne_zero_iff.2 fun j _ h ↦ ?_) (by positivity)
@@ -68,57 +70,71 @@ private lemma b_pos (n : ℕ) : 0 < b n := by
     omega
   exact sq_pos_of_ne_zero h
 
-private lemma sum_b : ∑ j ∈ Finset.range 4, b j = 325 / 256 := by
+/-- `b₀ + b₁ + b₂ + b₃ = 325/256`. -/
+private theorem sum_b : ∑ j ∈ Finset.range 4, b j = 325 / 256 := by
   norm_num [b, choose_eq_prod, Finset.sum_range_succ, Finset.prod_range_succ, Nat.factorial]
 
-private lemma sum_b_mul : ∑ j ∈ Finset.range 4, b j * j = 75 / 256 := by
+/-- `∑_{j < 4} j b_j = 75/256`. -/
+private theorem sum_b_mul : ∑ j ∈ Finset.range 4, b j * j = 75 / 256 := by
   norm_num [b, choose_eq_prod, Finset.sum_range_succ, Finset.prod_range_succ, Nat.factorial]
 
-private lemma hasSum_b : HasSum b (4 / π) := by
+/-- `∑ b_j = 4/π`. -/
+private theorem hasSum_b : HasSum b (4 / π) := by
   rw [← midBinom_one]
   exact hasSum_choose_sq one_pos
 
-private lemma hasSum_b_mul : HasSum (fun j ↦ b j * j) (1 / π) := by
+/-- `∑ j b_j = 1/π`. -/
+private theorem hasSum_b_mul : HasSum (fun j ↦ b j * j) (1 / π) := by
   have h : 1 / 4 * midBinom 1 = 1 / π := by rw [midBinom_one]; ring
   rw [← h]
   exact hasSum_choose_sq_mul le_rfl
 
-private lemma summable_tail : Summable fun j ↦ b (j + 4) :=
+/-- The series `∑ b_{j+4}` converges. -/
+private theorem summable_tail : Summable fun j ↦ b (j + 4) :=
   (summable_nat_add_iff 4).2 hasSum_b.summable
 
-private lemma summable_tail_mul : Summable fun j : ℕ ↦ b (j + 4) * j := by
+/-- The series `∑ j b_{j+4}` converges. -/
+private theorem summable_tail_mul : Summable fun j : ℕ ↦ b (j + 4) * j := by
   have h := (summable_nat_add_iff 4).2 hasSum_b_mul.summable
   refine h.of_nonneg_of_le (fun j ↦ mul_nonneg (b_pos _).le (Nat.cast_nonneg _)) fun j ↦ ?_
   exact mul_le_mul_of_nonneg_left (by push_cast; linarith) (b_pos _).le
 
-private lemma summable_deriv : Summable fun j : ℕ ↦ ((j : ℝ) + 1) * b (j + 5) := by
+/-- The series `∑ (j + 1) b_{j+5}` converges. -/
+private theorem summable_deriv : Summable fun j : ℕ ↦ ((j : ℝ) + 1) * b (j + 5) := by
   refine ((summable_nat_add_iff 1).2 summable_tail_mul).congr fun j ↦ ?_
   push_cast
   ring
 
-private lemma norm_term_le {a x : ℝ} (ha : 0 ≤ a) (hx : |x| ≤ 1) (j : ℕ) : ‖a * x ^ j‖ ≤ a := by
+/-- `|a x^j| ≤ a` for `a ≥ 0` and `|x| ≤ 1`. -/
+private theorem norm_term_le {a x : ℝ} (ha : 0 ≤ a) (hx : |x| ≤ 1) (j : ℕ) : ‖a * x ^ j‖ ≤ a := by
   rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg ha, abs_pow]
   exact mul_le_of_le_one_right ha (pow_le_one₀ (abs_nonneg x) hx)
 
-private lemma deriv_coeff_nonneg (j : ℕ) : 0 ≤ ((j : ℝ) + 1) * b (j + 5) :=
+/-- The coefficients of `Σ₂'` are nonnegative. -/
+private theorem deriv_coeff_nonneg (j : ℕ) : 0 ≤ ((j : ℝ) + 1) * b (j + 5) :=
   mul_nonneg (by positivity) (b_pos _).le
 
-private lemma summable_S₂ {x : ℝ} (hx : |x| ≤ 1) : Summable fun j ↦ b (j + 4) * x ^ j :=
+/-- The series `Σ₂` converges for `|x| ≤ 1`. -/
+private theorem summable_S₂ {x : ℝ} (hx : |x| ≤ 1) : Summable fun j ↦ b (j + 4) * x ^ j :=
   summable_tail.of_norm_bounded fun j ↦ norm_term_le (b_pos _).le hx j
 
-private lemma summable_S₂' {x : ℝ} (hx : |x| ≤ 1) :
+/-- The series `Σ₂'` converges for `|x| ≤ 1`. -/
+private theorem summable_S₂' {x : ℝ} (hx : |x| ≤ 1) :
     Summable fun j : ℕ ↦ ((j : ℝ) + 1) * b (j + 5) * x ^ j :=
   summable_deriv.of_norm_bounded fun j ↦ norm_term_le (deriv_coeff_nonneg j) hx j
 
-private lemma continuousOn_S₂ : ContinuousOn S₂ (Icc (-1) 1) :=
+/-- `Σ₂` is continuous on `[-1, 1]`. -/
+private theorem continuousOn_S₂ : ContinuousOn S₂ (Icc (-1) 1) :=
   continuousOn_tsum (fun _ ↦ by fun_prop) summable_tail fun j _ hx ↦
     norm_term_le (b_pos _).le (abs_le.2 hx) j
 
-private lemma continuousOn_S₂' : ContinuousOn S₂' (Icc (-1) 1) :=
+/-- `Σ₂'` is continuous on `[-1, 1]`. -/
+private theorem continuousOn_S₂' : ContinuousOn S₂' (Icc (-1) 1) :=
   continuousOn_tsum (fun _ ↦ by fun_prop) summable_deriv fun j _ hx ↦
     norm_term_le (deriv_coeff_nonneg j) (abs_le.2 hx) j
 
-private lemma hasDerivAt_S₂ {x : ℝ} (hx : x ∈ Ioo (-1 : ℝ) 1) : HasDerivAt S₂ (S₂' x) x := by
+/-- `Σ₂'` is the derivative of `Σ₂` in `(-1, 1)`. -/
+private theorem hasDerivAt_S₂ {x : ℝ} (hx : x ∈ Ioo (-1 : ℝ) 1) : HasDerivAt S₂ (S₂' x) x := by
   have h0 : (0 : ℝ) ∈ Ioo (-1 : ℝ) 1 := by norm_num
   have hbd (n : ℕ) (y : ℝ) (hy : y ∈ Ioo (-1 : ℝ) 1) :
       ‖b (n + 4) * (n * y ^ (n - 1))‖ ≤ b (n + 4) * n := by
@@ -140,30 +156,36 @@ private lemma hasDerivAt_S₂ {x : ℝ} (hx : x ∈ Ioo (-1 : ℝ) 1) : HasDeriv
   rw [e] at h
   exact h
 
-private lemma S₂_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ S₂ x :=
+/-- `Σ₂(x) ≥ 0` for `x ≥ 0`. -/
+private theorem S₂_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ S₂ x :=
   tsum_nonneg fun _ ↦ mul_nonneg (b_pos _).le (pow_nonneg hx _)
 
-private lemma S₂'_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ S₂' x :=
+/-- `Σ₂'(x) ≥ 0` for `x ≥ 0`. -/
+private theorem S₂'_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ S₂' x :=
   tsum_nonneg fun j ↦ mul_nonneg (deriv_coeff_nonneg j) (pow_nonneg hx _)
 
-private lemma S₂_lt_one {x : ℝ} (hx : 0 ≤ x) (hx1 : x < 1) : S₂ x < S₂ 1 := by
+/-- `Σ₂(x) < Σ₂(1)` for `0 ≤ x < 1`. -/
+private theorem S₂_lt_one {x : ℝ} (hx : 0 ≤ x) (hx1 : x < 1) : S₂ x < S₂ 1 := by
   have habs : |x| ≤ 1 := by rw [abs_of_nonneg hx]; exact hx1.le
   refine Summable.tsum_lt_tsum (i := 1) (fun j ↦ ?_) ?_ (summable_S₂ habs) (summable_S₂ (by simp))
   · exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hx hx1.le j) (b_pos _).le
   · simpa using mul_lt_mul_of_pos_left hx1 (b_pos 5)
 
-private lemma S₂'_le_one {x : ℝ} (hx : 0 ≤ x) (hx1 : x ≤ 1) : S₂' x ≤ S₂' 1 := by
+/-- `Σ₂'(x) ≤ Σ₂'(1)` for `0 ≤ x ≤ 1`. -/
+private theorem S₂'_le_one {x : ℝ} (hx : 0 ≤ x) (hx1 : x ≤ 1) : S₂' x ≤ S₂' 1 := by
   have habs : |x| ≤ 1 := by rw [abs_of_nonneg hx]; exact hx1
   refine Summable.tsum_le_tsum (fun j ↦ ?_) (summable_S₂' habs) (summable_S₂' (by simp))
   exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hx hx1 j) (deriv_coeff_nonneg j)
 
-private lemma S₂_one : S₂ 1 = 4 / π - 325 / 256 := by
+/-- `Σ₂(1) = 4/π - 325/256`. -/
+private theorem S₂_one : S₂ 1 = 4 / π - 325 / 256 := by
   have h := hasSum_b.summable.sum_add_tsum_nat_add 4
   rw [sum_b, hasSum_b.tsum_eq] at h
   simp only [S₂, one_pow, mul_one]
   linarith
 
-private lemma S₂'_one : S₂' 1 = 1225 / 256 - 15 / π := by
+/-- `Σ₂'(1) = 1225/256 - 15/π`. -/
+private theorem S₂'_one : S₂' 1 = 1225 / 256 - 15 / π := by
   have h := hasSum_b_mul.summable.sum_add_tsum_nat_add 4
   rw [sum_b_mul, hasSum_b_mul.tsum_eq] at h
   have h4 : ∑' j : ℕ, b (j + 4) * ((j + 4 : ℕ) : ℝ) =
@@ -182,7 +204,8 @@ private lemma S₂'_one : S₂' 1 = 1225 / 256 - 15 / π := by
   rw [h4, h1, S₂_one] at h
   linear_combination h
 
-private lemma hasSum_S {x : ℝ} (hx : |x| ≤ 1) : HasSum (fun j ↦ b j * x ^ j) (S x) := by
+/-- `∑ b_j x^j = S(x)` for `|x| ≤ 1`. -/
+private theorem hasSum_S {x : ℝ} (hx : |x| ≤ 1) : HasSum (fun j ↦ b j * x ^ j) (S x) := by
   have h : HasSum (fun j ↦ b (j + 4) * x ^ (j + 4)) (x ^ 4 * S₂ x) := by
     refine ((summable_S₂ hx).hasSum.mul_left (x ^ 4)).congr_fun fun j ↦ ?_
     ring
@@ -194,7 +217,7 @@ private lemma hasSum_S {x : ℝ} (hx : |x| ≤ 1) : HasSum (fun j ↦ b j * x ^ 
   rwa [e] at h'
 
 /-- `‖φ_y‖₁ = S(y²)`. -/
-private lemma norm_eq_S {y : ℝ} (hy : y ∈ Icc (0 : ℝ) 1) :
+private theorem norm_eq_S {y : ℝ} (hy : y ∈ Icc (0 : ℝ) 1) :
     (eLpNorm (linForm 1 y) 1 haarTorus).toReal = S (y ^ 2) := by
   have h := hasSum_choose_sq_mul_pow one_pos hy
   rw [ENNReal.ofReal_one, Real.rpow_one] at h
@@ -204,7 +227,8 @@ private lemma norm_eq_S {y : ℝ} (hy : y ∈ Icc (0 : ℝ) 1) :
   refine h.unique ((hasSum_S h2).congr_fun fun j ↦ ?_)
   rw [b, pow_mul]
 
-private lemma one_le_S {x : ℝ} (hx : 0 ≤ x) : 1 ≤ S x := by
+/-- `S(x) ≥ 1` for `x ≥ 0`. -/
+private theorem one_le_S {x : ℝ} (hx : 0 ≤ x) : 1 ≤ S x := by
   have h1 : 1 ≤ T x := by
     have : 0 ≤ x / 4 + x ^ 2 / 64 + x ^ 3 / 256 := by positivity
     rw [T]
@@ -213,28 +237,34 @@ private lemma one_le_S {x : ℝ} (hx : 0 ≤ x) : 1 ≤ S x := by
   rw [S]
   linarith
 
-private lemma S_one : S 1 = 4 / π := by
+/-- `S(1) = 4/π`. -/
+private theorem S_one : S 1 = 4 / π := by
   rw [S, S₂_one, T]
   ring
 
-private lemma S'_one : S' 1 = 1 / π := by
+/-- `S'(1) = 1/π`. -/
+private theorem S'_one : S' 1 = 1 / π := by
   rw [S', S₂_one, S₂'_one, T']
   ring
 
-private lemma Icc_subset : Icc (0 : ℝ) 1 ⊆ Icc (-1) 1 := Icc_subset_Icc (by norm_num) le_rfl
+/-- `[0, 1] ⊆ [-1, 1]`. -/
+private theorem Icc_subset : Icc (0 : ℝ) 1 ⊆ Icc (-1) 1 := Icc_subset_Icc (by norm_num) le_rfl
 
-private lemma continuousOn_S : ContinuousOn S (Icc 0 1) := by
+/-- `S` is continuous on `[0, 1]`. -/
+private theorem continuousOn_S : ContinuousOn S (Icc 0 1) := by
   have h := continuousOn_S₂.mono Icc_subset
   unfold S T
   fun_prop
 
-private lemma continuousOn_S' : ContinuousOn S' (Icc 0 1) := by
+/-- `S'` is continuous on `[0, 1]`. -/
+private theorem continuousOn_S' : ContinuousOn S' (Icc 0 1) := by
   have h := continuousOn_S₂.mono Icc_subset
   have h' := continuousOn_S₂'.mono Icc_subset
   unfold S' T'
   fun_prop
 
-private lemma hasDerivAt_T (x : ℝ) : HasDerivAt T (T' x) x := by
+/-- `T'` is the derivative of `T`. -/
+private theorem hasDerivAt_T (x : ℝ) : HasDerivAt T (T' x) x := by
   have h := ((((hasDerivAt_id x).div_const 4).const_add 1).add
     ((hasDerivAt_pow 2 x).div_const 64)).add ((hasDerivAt_pow 3 x).div_const 256)
   refine h.congr_deriv ?_
@@ -242,7 +272,8 @@ private lemma hasDerivAt_T (x : ℝ) : HasDerivAt T (T' x) x := by
   push_cast
   ring
 
-private lemma hasDerivAt_S {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) : HasDerivAt S (S' x) x := by
+/-- `S'` is the derivative of `S` in `(0, 1)`. -/
+private theorem hasDerivAt_S {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) : HasDerivAt S (S' x) x := by
   have h := (hasDerivAt_T x).add
     ((hasDerivAt_pow 4 x).mul (hasDerivAt_S₂ ⟨by linarith [hx.1], hx.2⟩))
   refine h.congr_deriv ?_
@@ -250,7 +281,7 @@ private lemma hasDerivAt_S {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) : HasDerivAt S
   norm_num
 
 /-- `G(ξ) < c` for `ξ < 1` and `c ≥ 5/768`, with the denominators cleared. -/
-private lemma key_lt {c x : ℝ} (hc : 5 / 768 ≤ c) (hx : 0 < x) (hx1 : x < 1) :
+private theorem key_lt {c x : ℝ} (hc : 5 / 768 ≤ c) (hx : 0 < x) (hx1 : x < 1) :
     S₂ x * U x + S₂' x * (x * T x) < c * (U x - x ^ 5 * S₂' x) := by
   have hU : 0 < U x := by rw [U]; positivity
   have h2 : x ^ 2 ≤ x := pow_le_of_le_one hx.le hx1.le two_ne_zero
@@ -295,17 +326,19 @@ private lemma key_lt {c x : ℝ} (hc : 5 / 768 ≤ c) (hx : 0 < x) (hx1 : x < 1)
     field_simp
   rwa [e1, e2] at h'
 
-private lemma continuousOn_div_S {N : ℝ → ℝ} (hN : Continuous N) :
+/-- `N / S` is continuous on `[0, 1]` if `N` is continuous. -/
+private theorem continuousOn_div_S {N : ℝ → ℝ} (hN : Continuous N) :
     ContinuousOn (fun x ↦ N x / S x) (Icc 0 1) :=
   hN.continuousOn.div continuousOn_S fun _ hx ↦ (zero_lt_one.trans_le (one_le_S hx.1)).ne'
 
-private lemma hasDerivAt_div_S {N : ℝ → ℝ} {N' x : ℝ} (hN : HasDerivAt N N' x)
+/-- The derivative of `N / S` in `(0, 1)`. -/
+private theorem hasDerivAt_div_S {N : ℝ → ℝ} {N' x : ℝ} (hN : HasDerivAt N N' x)
     (hx : x ∈ Ioo (0 : ℝ) 1) :
     HasDerivAt (fun x ↦ N x / S x) ((N' * S x - N x * S' x) / S x ^ 2) x :=
   hN.div (hasDerivAt_S hx) (zero_lt_one.trans_le (one_le_S hx.1.le)).ne'
 
 /-- If `(N / S)'` is negative at `1`, then `y ↦ N(y²) / ‖φ_y‖₁` is not increasing. -/
-private lemma not_monotoneOn_of_deriv_neg {N N' : ℝ → ℝ} (hN : ∀ x, HasDerivAt N (N' x) x)
+private theorem not_monotoneOn_of_deriv_neg {N N' : ℝ → ℝ} (hN : ∀ x, HasDerivAt N (N' x) x)
     (hN' : Continuous N') (h1 : N' 1 * S 1 - N 1 * S' 1 < 0) :
     ¬ MonotoneOn (fun y : ℝ ↦ N (y ^ 2) / (eLpNorm (linForm 1 y) 1 haarTorus).toReal)
       (Icc 0 1) := by
@@ -338,13 +371,14 @@ private lemma not_monotoneOn_of_deriv_neg {N N' : ℝ → ℝ} (hN : ∀ x, HasD
   exact hle.not_gt (hanti ⟨ham, hm1.le⟩ (right_mem_Icc.2 ha.2.le) hm1)
 
 /-- The numerator `T(ξ) + c ξ⁴` of the quotient of Lemma 7 in the variable `ξ = y²`. -/
-private lemma hasDerivAt_num (c x : ℝ) :
+private theorem hasDerivAt_num (c x : ℝ) :
     HasDerivAt (fun x ↦ T x + c * x ^ 4) (T' x + 4 * c * x ^ 3) x := by
   refine ((hasDerivAt_T x).add ((hasDerivAt_pow 4 x).const_mul c)).congr_deriv ?_
   norm_num
   ring
 
-private lemma num_eq (c y : ℝ) :
+/-- The numerator of Lemma 7 is `T(y²) + c y⁸`. -/
+private theorem num_eq (c y : ℝ) :
     1 + y ^ 2 / 4 + y ^ 4 / 64 + y ^ 6 / 256 + c * y ^ 8 = T (y ^ 2) + c * (y ^ 2) ^ 4 := by
   rw [T]
   ring
@@ -400,9 +434,10 @@ theorem polyF_div_mem_Icc {y : ℝ} (hy : y ∈ Icc (0 : ℝ) 1) :
   simp only [Complex.ofReal_zero, Complex.ofReal_one] at ha hb
   exact ⟨ha, hb⟩
 
-private lemma eLpNorm_eq_ofReal_S {y : ℝ} (hy : y ∈ Icc (0 : ℝ) 1) :
+/-- `‖φ_y‖₁ = S(y²)`, in `ℝ≥0∞`. -/
+private theorem eLpNorm_eq_ofReal_S {y : ℝ} (hy : y ∈ Icc (0 : ℝ) 1) :
     eLpNorm (linForm 1 y) 1 haarTorus = .ofReal (S (y ^ 2)) := by
-  rw [← norm_eq_S hy, ENNReal.ofReal_toReal (memHardy_linForm 1 1 y).memLp.eLpNorm_ne_top]
+  rw [← norm_eq_S hy, ENNReal.ofReal_toReal (eLpNorm_linForm_ne_top _ _ _)]
 
 /-- The remark after Lemma 7: `‖φ_y‖₁ ≤ F(y)`. -/
 theorem eLpNorm_one_le_polyF {y : ℝ} (hy : y ∈ Icc (0 : ℝ) 1) :

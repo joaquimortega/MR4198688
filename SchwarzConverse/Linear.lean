@@ -7,7 +7,7 @@ module
 
 public import SchwarzConverse.Duality
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
-import TauCeti.Analysis.Fourier.Torus.Uniqueness
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
 /-!
@@ -25,11 +25,8 @@ namespace SchwarzConverse
 
 variable {p : ℝ≥0∞} {f g : UnitAddTorus (Fin 2) → ℂ} {c₁ c₂ : ℂ}
 
-private lemma coeff_def (f : UnitAddTorus (Fin 2) → ℂ) (α : Fin 2 → ℤ) :
-    mFourierCoeff f α = ∫ t, mFourier (-α) t * f t ∂haarTorus := rfl
-
 /-- The map `(t, s) ↦ t + (s, s)` preserves the Haar measure. -/
-private lemma measurePreserving_add_diag : MeasurePreserving
+private theorem measurePreserving_add_diag : MeasurePreserving
     (fun z : UnitAddTorus (Fin 2) × UnitAddCircle ↦ fun i ↦ z.1 i + z.2)
     (haarTorus.prod haarAddCircle) haarTorus := by
   have h := (MeasurePreserving.id (haarAddCircle (T := 1))).skew_product (μc := haarTorus)
@@ -39,13 +36,15 @@ private lemma measurePreserving_add_diag : MeasurePreserving
       (measurePreserving_add_right haarTorus (fun _ : Fin 2 ↦ s)).map_eq)
   exact (measurePreserving_snd.comp h).comp Measure.measurePreserving_swap
 
-private lemma aestronglyMeasurable_homProjIntegrand (hf : AEStronglyMeasurable f haarTorus) :
+/-- The integrand of `P₁ f` is measurable in both variables. -/
+private theorem aestronglyMeasurable_homProjIntegrand (hf : AEStronglyMeasurable f haarTorus) :
     AEStronglyMeasurable (fun z : UnitAddTorus (Fin 2) × UnitAddCircle ↦
       f (fun i ↦ z.1 i + z.2) * conj (toCircle z.2 : ℂ)) (haarTorus.prod haarAddCircle) := by
   refine (hf.comp_measurePreserving measurePreserving_add_diag).mul ?_
   exact Continuous.aestronglyMeasurable (by fun_prop)
 
-private lemma aestronglyMeasurable_homProj (hf : AEStronglyMeasurable f haarTorus) :
+/-- `P₁ f` is measurable if `f` is. -/
+private theorem aestronglyMeasurable_homProj (hf : AEStronglyMeasurable f haarTorus) :
     AEStronglyMeasurable (homProj f) haarTorus :=
   (aestronglyMeasurable_homProjIntegrand hf).integral_prod_right'
 
@@ -89,7 +88,8 @@ theorem memLp_homProj (hp : 1 ≤ p) (hf : MemLp f p haarTorus) : MemLp (homProj
   rw [memLp_iff_eLpNorm_of_ne_zero hp0] at hf ⊢
   exact (eLpNorm_homProj_le hp f).trans_lt hf
 
-private lemma mFourier_neg_eq_mul (α : Fin 2 → ℤ) (t : UnitAddTorus (Fin 2)) (s : UnitAddCircle) :
+/-- `z^{-α}` changes by the factor `e^{i(α₀+α₁)θ}` under the rotation by `θ`. -/
+private theorem mFourier_neg_eq_mul (α : Fin 2 → ℤ) (t : UnitAddTorus (Fin 2)) (s : UnitAddCircle) :
     mFourier (-α) t = mFourier (-α) (fun i ↦ t i + s) * AddCircle.fourier (α 0 + α 1) s := by
   change ∏ i, AddCircle.fourier ((-α) i) (t i) =
     (∏ i, AddCircle.fourier ((-α) i) (t i + s)) * AddCircle.fourier (α 0 + α 1) s
@@ -128,7 +128,7 @@ theorem mFourierCoeff_homProj (hf : Integrable f haarTorus) (α : Fin 2 → ℤ)
       rw [mFourier_neg_eq_mul α t s, hc, sub_eq_add_neg, AddCircle.fourier_add (m := α 0 + α 1)]
       ring
     simp only [h]
-    rw [integral_mul_const, coeff_def]
+    rw [integral_mul_const, mFourierCoeff_eq_integral]
     congr 1
     exact integral_add_right_eq_self (μ := haarTorus) (fun u ↦ mFourier (-α) u * f u)
       (fun _ : Fin 2 ↦ s)
@@ -137,21 +137,12 @@ theorem mFourierCoeff_homProj (hf : Integrable f haarTorus) (α : Fin 2 → ℤ)
     split_ifs with hn
     · simp [hn]
     · exact integral_eq_zero_of_add_right_eq_neg (AddCircle.fourier_add_half_inv_index hn one_pos)
-  rw [coeff_def]
+  rw [mFourierCoeff_eq_integral]
   simp only [homProj, ← integral_const_mul]
   rw [integral_integral_swap hint]
   simp only [hin]
   rw [integral_const_mul, h1]
   simp only [sub_eq_zero, mul_ite, mul_one, mul_zero]
-
-/-- A multi-index of the quadrant on the line `α₁ + α₂ = 1` is one of the two unit vectors. -/
-private lemma eq_single_of_add_eq_one {α : Fin 2 → ℤ} (hα : 0 ≤ α) (h : α 0 + α 1 = 1) :
-    α = Pi.single 0 1 ∨ α = Pi.single 1 1 := by
-  have h0 : 0 ≤ α 0 := hα 0
-  have h1 : 0 ≤ α 1 := hα 1
-  rcases (by omega : α 0 = 1 ∧ α 1 = 0 ∨ α 0 = 0 ∧ α 1 = 1) with ⟨a, b⟩ | ⟨a, b⟩
-  · exact Or.inl (funext fun i ↦ by fin_cases i <;> simpa)
-  · exact Or.inr (funext fun i ↦ by fin_cases i <;> simpa)
 
 /-- On `H^p(𝕋²)` the values of `P₁` are linear functions. -/
 theorem MemHardy.homProj_ae_eq (hp : 1 ≤ p) (hf : MemHardy p f) : homProj f =ᵐ[haarTorus]
@@ -159,13 +150,9 @@ theorem MemHardy.homProj_ae_eq (hp : 1 ≤ p) (hf : MemHardy p f) : homProj f =�
   have hfi := hf.memLp.integrable hp
   have h1 : Integrable (homProj f) haarTorus :=
     (memLp_homProj le_rfl (memLp_one_iff_integrable.2 hfi)).integrable le_rfl
-  have h2 : Integrable (linForm (mFourierCoeff f (Pi.single 0 1))
-      (mFourierCoeff f (Pi.single 1 1))) haarTorus :=
-    (memHardy_linForm 1 _ _).memLp.integrable le_rfl
-  have hv : (volume : Measure (UnitAddTorus (Fin 2))) = haarTorus :=
-    TauCeti.UnitAddTorus.volume_eq_pi_haarAddCircle
-  rw [← hv] at h1 h2 ⊢
-  refine Integrable.ae_eq_of_forall_mFourierCoeff_eq h1 h2 fun α ↦ ?_
+  have h2 := integrable_linForm (mFourierCoeff f (Pi.single 0 1))
+    (mFourierCoeff f (Pi.single 1 1))
+  refine ae_eq_of_mFourierCoeff_eq h1 h2 fun α ↦ ?_
   rw [mFourierCoeff_homProj hfi, mFourierCoeff_linForm]
   by_cases ha : α = Pi.single 0 1
   · simp [ha]
@@ -178,7 +165,7 @@ theorem MemHardy.homProj_ae_eq (hp : 1 ≤ p) (hf : MemHardy p f) : homProj f =�
   · rfl
 
 /-- `⟨f, c₁ z₁ + c₂ z₂⟩` only depends on two Fourier coefficients of `f`. -/
-private lemma pairing_linForm_right (hf : Integrable f haarTorus) (c₁ c₂ : ℂ) :
+private theorem pairing_linForm_right (hf : Integrable f haarTorus) (c₁ c₂ : ℂ) :
     pairing f (linForm c₁ c₂) = mFourierCoeff f (Pi.single 0 1) * conj c₁ +
       mFourierCoeff f (Pi.single 1 1) * conj c₂ := by
   have h : ∀ t, f t * conj (linForm c₁ c₂ t) =
@@ -186,12 +173,10 @@ private lemma pairing_linForm_right (hf : Integrable f haarTorus) (c₁ c₂ : �
         mFourier (-Pi.single 1 1) t * f t * conj c₂ := fun t ↦ by
     simp only [linForm, mFourier_neg, mFourier_single, AddCircle.fourier_one, map_add, map_mul]
     ring
-  have hi : ∀ α : Fin 2 → ℤ, Integrable (fun t ↦ mFourier α t * f t) haarTorus := fun α ↦
-    hf.bdd_mul (c := 1) (mFourier α).continuous.aestronglyMeasurable
-      (.of_forall fun t ↦ (mFourier α).norm_coe_le_norm t |>.trans mFourier_norm.le)
   simp only [pairing, h]
-  rw [integral_add ((hi _).mul_const _) ((hi _).mul_const _), integral_mul_const,
-    integral_mul_const, ← coeff_def, ← coeff_def]
+  rw [integral_add ((integrable_mFourier_mul hf _).mul_const _)
+      ((integrable_mFourier_mul hf _).mul_const _), integral_mul_const,
+    integral_mul_const, ← mFourierCoeff_eq_integral, ← mFourierCoeff_eq_integral]
 
 /-- The norm of `φ = c₁ z₁ + c₂ z₂` in `(H^p)*` is its norm in the dual of the space `H₁^p` of the
 linear functions, `1 ≤ p ≤ ∞`. -/
@@ -204,20 +189,10 @@ theorem dualNorm_linForm (hp : 1 ≤ p) (c₁ c₂ : ℂ) : dualNorm p (linForm 
     rw [← eLpNorm_congr_ae (hf.homProj_ae_eq hp)]
     exact eLpNorm_homProj_le hp f
   · rw [← pairing_linForm]
-    exact le_iSup₂ (f := fun (f : UnitAddTorus (Fin 2) → ℂ) (_ : MemHardy p f) ↦
-      ‖pairing f (linForm c₁ c₂)‖ₑ / eLpNorm f p haarTorus) _ (memHardy_linForm p a b)
-
-/-- The norm of a linear function is homogeneous. -/
-private lemma eLpNorm_linForm_mul (p : ℝ≥0∞) (k a b : ℂ) :
-    eLpNorm (linForm (k * a) (k * b)) p haarTorus = ‖k‖ₑ * eLpNorm (linForm a b) p haarTorus := by
-  have h : linForm (k * a) (k * b) = k • linForm a b := by
-    funext t
-    simp only [linForm, Pi.smul_apply, smul_eq_mul]
-    ring
-  rw [h, eLpNorm_const_smul]
+    exact le_dualNorm (memHardy_linForm p a b) _
 
 /-- The quotient `|a conj(c₁) + b conj(c₂)| / ‖a z₁ + b z₂‖_p` attains its maximum. -/
-private lemma exists_forall_quotient_le (hp : 1 ≤ p) (c₁ c₂ : ℂ) :
+private theorem exists_forall_quotient_le (hp : 1 ≤ p) (c₁ c₂ : ℂ) :
     ∃ a b : ℂ, (a, b) ≠ (0, 0) ∧ ∀ a' b' : ℂ,
       ‖a' * conj c₁ + b' * conj c₂‖ₑ / eLpNorm (linForm a' b') p haarTorus ≤
         ‖a * conj c₁ + b * conj c₂‖ₑ / eLpNorm (linForm a b) p haarTorus := by
@@ -296,7 +271,8 @@ theorem exists_isExtremal_linForm (hp : 1 ≤ p) (c₁ c₂ : ℂ) :
     exact le_antisymm (iSup₂_le hmax) (le_iSup₂ (f := fun a b : ℂ ↦
       ‖a * conj c₁ + b * conj c₂‖ₑ / eLpNorm (linForm a b) p haarTorus) a b)
 
-private lemma linForm_ne_zero (hc : (c₁, c₂) ≠ (0, 0)) : linForm c₁ c₂ ≠ 0 := fun h ↦
+/-- A linear function with a nonzero coefficient is not the zero function. -/
+private theorem linForm_ne_zero (hc : (c₁, c₂) ≠ (0, 0)) : linForm c₁ c₂ ≠ 0 := fun h ↦
   eLpNorm_linForm_ne_zero (p := 2) two_ne_zero hc (by rw [h, eLpNorm_zero])
 
 /-- For `1 < p < ∞` and `φ = c₁ z₁ + c₂ z₂ ≠ 0` all the extremal functions are linear. -/
@@ -311,22 +287,14 @@ theorem IsExtremal.ae_eq_linForm (hp : 1 < p) (hp' : p ≠ ∞) (hc : (c₁, c�
   have hle : eLpNorm (linForm a b) p haarTorus ≤ eLpNorm g p haarTorus := by
     rw [← eLpNorm_congr_ae (hg.memHardy.homProj_ae_eq hp1)]
     exact eLpNorm_homProj_le hp1 g
-  have hd : dualNorm p (linForm c₁ c₂) ≠ 0 := fun h ↦ by
-    have h1 := eNorm_pairing_le hp1 (memHardy_linForm p c₁ c₂) (linForm c₁ c₂)
-    rw [h, zero_mul, nonpos_iff_eq_zero, eNorm_eq_zero, pairing_linForm, Complex.mul_conj',
-      Complex.mul_conj'] at h1
-    have h2 : ‖c₁‖ ^ 2 + ‖c₂‖ ^ 2 = 0 := by exact_mod_cast h1
-    obtain ⟨h3, h4⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 h2
-    rw [sq_eq_zero_iff, norm_eq_zero] at h3 h4
-    exact hc (by rw [h3, h4])
+  have hd := dualNorm_ne_zero hp1 (isAnalyticPoly_linForm c₁ c₂) (linForm_ne_zero hc)
   have hx0 : ‖pairing g (linForm c₁ c₂)‖ₑ ≠ 0 := fun h ↦
     hd (by rw [hg.dualNorm_eq, h, ENNReal.zero_div])
   have hsup : ‖pairing g (linForm c₁ c₂)‖ₑ / eLpNorm (linForm a b) p haarTorus =
       dualNorm p (linForm c₁ c₂) := by
     refine le_antisymm ?_ (hg.dualNorm_eq.trans_le (ENNReal.div_le_div_left hle _))
     rw [hpair]
-    exact le_iSup₂ (f := fun (f : UnitAddTorus (Fin 2) → ℂ) (_ : MemHardy p f) ↦
-      ‖pairing f (linForm c₁ c₂)‖ₑ / eLpNorm f p haarTorus) _ (memHardy_linForm p a b)
+    exact le_dualNorm (memHardy_linForm p a b) _
   have hh : IsExtremal p (linForm c₁ c₂) (linForm a b) := by
     refine ⟨memHardy_linForm p a b, fun h ↦ hx0 ?_, hpair ▸ hg.pairing_eq_norm,
       hpair ▸ hsup.symm⟩
@@ -368,7 +336,7 @@ theorem ae_eq_linForm_of_isRieszProj {p C : ℝ} (hp : 1 < p) (hc : (c₁, c₂)
   rwa [← ENNReal.ofReal_one, ENNReal.ofReal_lt_ofReal_iff (zero_lt_one.trans hp)]
 
 /-- The Fourier coefficients of `(1 + z₁)² / 2`. -/
-private lemma mFourierCoeff_square (α : Fin 2 → ℤ) :
+private theorem mFourierCoeff_square (α : Fin 2 → ℤ) :
     mFourierCoeff (fun t : UnitAddTorus (Fin 2) ↦ (1 + (toCircle (t 0) : ℂ)) ^ 2 / 2) α =
       if α = 0 then 1 / 2 else if α = Pi.single 0 1 then 1
       else if α = Pi.single 0 2 then 1 / 2 else 0 := by
@@ -401,6 +369,34 @@ private lemma mFourierCoeff_square (α : Fin 2 → ℤ) :
     simp [h0, hc, h12.symm]
   simp [h0, h1, h2]
 
+/-- `‖(1 + z₁)² / 2‖₁ = 1`. -/
+private theorem eLpNorm_one_square : eLpNorm
+    (fun t : UnitAddTorus (Fin 2) ↦ (1 + (toCircle (t 0) : ℂ)) ^ 2 / 2) 1 haarTorus = 1 := by
+  set g : UnitAddTorus (Fin 2) → ℂ := fun t ↦ (1 + (toCircle (t 0) : ℂ)) ^ 2 / 2 with hg
+  have hgc : Continuous g := by fun_prop
+  have hgi : Integrable g haarTorus := hgc.integrable_of_compactSpace
+  -- `|g| = 1 + re z₁` has mean 1
+  have habs : ∀ t, ‖g t‖ = 1 + (mFourier (Pi.single 0 1) t).re := fun t ↦ by
+    have hw : Complex.normSq (toCircle (t 0) : ℂ) = 1 := by
+      rw [Complex.normSq_eq_norm_sq, Circle.norm_coe, one_pow]
+    rw [mFourier_single, AddCircle.fourier_one]
+    simp only [hg, norm_div, norm_pow, Complex.sq_norm, Complex.normSq_add, map_one, one_mul,
+      Complex.conj_re, hw, RCLike.norm_ofNat]
+    ring
+  have hmean : ∫ t, mFourier (Pi.single 0 1) t ∂haarTorus = 0 := by
+    rw [integral_mFourier_haarTorus, ite_eq_right (by simp)]
+  have hi : Integrable (mFourier (Pi.single (0 : Fin 2) 1)) haarTorus :=
+    (mFourier _).continuous.integrable_of_compactSpace
+  have hre : ∫ t, (mFourier (Pi.single 0 1) t).re ∂haarTorus = 0 := by
+    have h : ∫ t, (mFourier (Pi.single 0 1) t).re ∂haarTorus =
+        (∫ t, mFourier (Pi.single 0 1) t ∂haarTorus).re := integral_re hi
+    rw [h, hmean, Complex.zero_re]
+  rw [eLpNorm_one_eq_lintegral_eNorm hgc.aestronglyMeasurable,
+    ← ofReal_integral_norm_eq_lintegral_eNorm hgi]
+  simp only [habs]
+  rw [integral_add (integrable_const _) (by exact hi.re), hre]
+  simp
+
 /-- For `p = 1` this is false: `(1 + z₁)² / 2` is extremal for `φ = z₁`. -/
 theorem isExtremal_one_not_linear :
     IsExtremal 1 (linForm 1 0) (fun t ↦ (1 + (toCircle (t 0) : ℂ)) ^ 2 / 2) ∧
@@ -419,33 +415,7 @@ theorem isExtremal_one_not_linear :
     have hne : (Pi.single 0 1 : Fin 2 → ℤ) ≠ 0 := by simp
     rw [pairing_linForm_right hgi, map_one, mul_one, map_zero, mul_zero, add_zero, hg,
       mFourierCoeff_square, ite_eq_right hne, ite_eq_left rfl]
-  -- `|g| = 1 + re z₁` has mean 1
-  have habs : ∀ t, ‖g t‖ = 1 + (mFourier (Pi.single 0 1) t).re := fun t ↦ by
-    have hw : Complex.normSq (toCircle (t 0) : ℂ) = 1 := by
-      rw [Complex.normSq_eq_norm_sq, Circle.norm_coe, one_pow]
-    rw [mFourier_single, AddCircle.fourier_one]
-    simp only [hg, norm_div, norm_pow, Complex.sq_norm, Complex.normSq_add, map_one, one_mul,
-      Complex.conj_re, hw, RCLike.norm_ofNat]
-    ring
-  have hmean : ∫ t, mFourier (Pi.single 0 1) t ∂haarTorus = 0 := by
-    have h := TauCeti.UnitAddTorus.mFourierCoeff_sum_mFourier_mul {Pi.single (0 : Fin 2) (1 : ℤ)}
-      (fun _ ↦ 1) 0
-    have hne : (0 : Fin 2 → ℤ) ≠ Pi.single 0 1 := fun e ↦ by simpa using congrFun e 0
-    rw [ite_eq_right (by simpa using hne)] at h
-    change ∫ t, mFourier (-0) t * _ ∂haarTorus = 0 at h
-    simpa [mFourier_zero] using h
-  have hnorm : eLpNorm g 1 haarTorus = 1 := by
-    have hi : Integrable (mFourier (Pi.single (0 : Fin 2) 1)) haarTorus :=
-      (mFourier _).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
-    have hre : ∫ t, (mFourier (Pi.single 0 1) t).re ∂haarTorus = 0 := by
-      have h : ∫ t, (mFourier (Pi.single 0 1) t).re ∂haarTorus =
-          (∫ t, mFourier (Pi.single 0 1) t ∂haarTorus).re := integral_re hi
-      rw [h, hmean, Complex.zero_re]
-    rw [eLpNorm_one_eq_lintegral_eNorm hgc.aestronglyMeasurable,
-      ← ofReal_integral_norm_eq_lintegral_eNorm hgi]
-    simp only [habs]
-    rw [integral_add (integrable_const _) (by exact hi.re), hre]
-    simp
+  have hnorm : eLpNorm g 1 haarTorus = 1 := eLpNorm_one_square
   have hd : dualNorm 1 (linForm 1 0) = 1 := by
     refine le_antisymm (iSup₂_le fun f hf ↦ ENNReal.div_le_of_le_mul ?_) ?_
     · rw [one_mul, eLpNorm_one_eq_lintegral_eNorm hf.memLp.aestronglyMeasurable]
@@ -461,9 +431,7 @@ theorem isExtremal_one_not_linear :
   · rw [eLpNorm_congr_ae h, eLpNorm_zero] at hnorm
     exact zero_ne_one hnorm
   · rintro ⟨a, b, h⟩
-    have h1 : mFourierCoeff g 0 = mFourierCoeff (linForm a b) 0 := by
-      rw [coeff_def, coeff_def]
-      exact integral_congr_ae (h.mono fun t ht ↦ by simp only [ht])
+    have h1 := mFourierCoeff_congr_haarTorus h 0
     have hne : ∀ i : Fin 2, (0 : Fin 2 → ℤ) ≠ Pi.single i 1 := fun i e ↦ by
       simpa using congrFun e i
     rw [h0, mFourierCoeff_linForm, ite_eq_right (hne 0), ite_eq_right (hne 1)] at h1

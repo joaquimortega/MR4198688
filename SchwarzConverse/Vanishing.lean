@@ -6,10 +6,10 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import SchwarzConverse.Torus
-import TauCeti.Analysis.Complex.Poisson.Basic
 import TauCeti.Analysis.Complex.Poisson.Integral
 import TauCeti.Analysis.Complex.Radial.Uniqueness
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.AddCircle
@@ -35,8 +35,8 @@ argument with the set of angles follows `TauCeti.HardySpace.ae_ne_zero`.
 * This result is not in the paper, which uses it silently in (6) for `p = 1`.
 * Once `F = 0`, `u = 0` follows from the convergence of `F` to `u` along the circles, without going
   through the Fourier coefficients.
-* At the end of the proof on the torus, `f = 0` almost everywhere follows from the theorem on the
-  circle applied to the slices, so uniqueness of Fourier series on the torus is not needed.
+* At the end of the proof on the torus all the Fourier coefficients of `f` vanish, so `f = 0` almost
+  everywhere by uniqueness of Fourier series.
 -/
 
 open MeasureTheory Set Filter Topology AddCircle UnitAddTorus
@@ -54,37 +54,32 @@ private noncomputable def poisson (v : UnitAddCircle → ℂ) (z : ℂ) : ℂ :=
 
 variable {v w : UnitAddCircle → ℂ} {z : ℂ} {ρ : ℝ}
 
-private lemma mul_toCircle_mem_ball (hρ : ρ ∈ Ico (0 : ℝ) 1) (t : UnitAddCircle) :
-    (ρ : ℂ) * toCircle t ∈ Metric.ball (0 : ℂ) 1 := by
-  simpa [abs_of_nonneg hρ.1] using hρ.2
-
-private lemma continuous_toCircle_coe : Continuous fun t : UnitAddCircle ↦ (toCircle t : ℂ) :=
-  continuous_subtypeVal.comp continuous_toCircle
-
-private lemma kernel_nonneg (hz : ‖z‖ < 1) (s : UnitAddCircle) :
-    0 ≤ poissonKernel 0 z (toCircle s) :=
-  TauCeti.poissonKernel_nonneg (by simpa using hz.le)
-
-private lemma lintegral_eNorm_kernel (hz : ‖z‖ < 1) :
+/-- The Poisson kernel has `L¹` norm 1. -/
+private theorem lintegral_eNorm_kernel (hz : ‖z‖ < 1) :
     ∫⁻ s : UnitAddCircle, ‖poissonKernel 0 z (toCircle s)‖ₑ ∂haarAddCircle = 1 := by
   rw [← ofReal_integral_norm_eq_lintegral_eNorm
     (TauCeti.continuous_poissonKernel_toCircle hz).integrable_of_compactSpace]
-  simp_rw [Real.norm_of_nonneg (kernel_nonneg hz _)]
+  have h0 (s : UnitAddCircle) : 0 ≤ poissonKernel 0 z (toCircle s) :=
+    TauCeti.poissonKernel_nonneg (by simpa using hz.le)
+  simp_rw [Real.norm_of_nonneg (h0 _)]
   rw [TauCeti.integral_poissonKernel_toCircle hz, ENNReal.ofReal_one]
 
-private lemma integrable_kernel_smul (hv : Integrable v haarAddCircle) (hz : ‖z‖ < 1) :
+/-- The integrand of the Poisson integral of an integrable function is integrable. -/
+private theorem integrable_kernel_smul (hv : Integrable v haarAddCircle) (hz : ‖z‖ < 1) :
     Integrable (fun s : UnitAddCircle ↦ poissonKernel 0 z (toCircle s) • v s) haarAddCircle := by
   have hc : Continuous fun s : UnitAddCircle ↦ poissonKernel 0 z (toCircle s) :=
     TauCeti.continuous_poissonKernel_toCircle hz
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hc.continuousOn
   exact hv.bdd_smul C hc.aestronglyMeasurable (ae_of_all _ fun s ↦ hC s (mem_univ s))
 
-private lemma poisson_sub (hv : Integrable v haarAddCircle) (hw : Integrable w haarAddCircle)
+/-- The Poisson integral is additive on integrable functions (stated for differences). -/
+private theorem poisson_sub (hv : Integrable v haarAddCircle) (hw : Integrable w haarAddCircle)
     (hz : ‖z‖ < 1) : poisson (v - w) z = poisson v z - poisson w z := by
   simp only [poisson, Pi.sub_apply, smul_sub]
   exact integral_sub (integrable_kernel_smul hv hz) (integrable_kernel_smul hw hz)
 
-private lemma eNorm_poisson_le {C : ℝ≥0∞} (hC : ∀ᵐ s ∂haarAddCircle, ‖v s‖ₑ ≤ C)
+/-- The Poisson integral of a function bounded by `C` is bounded by `C`. -/
+private theorem eNorm_poisson_le {C : ℝ≥0∞} (hC : ∀ᵐ s ∂haarAddCircle, ‖v s‖ₑ ≤ C)
     (hz : ‖z‖ < 1) : ‖poisson v z‖ₑ ≤ C := by
   have hm : Measurable fun s : UnitAddCircle ↦ ‖poissonKernel 0 z (toCircle s)‖ₑ :=
     (TauCeti.continuous_poissonKernel_toCircle hz).measurable.eNorm
@@ -96,7 +91,7 @@ private lemma eNorm_poisson_le {C : ℝ≥0∞} (hC : ∀ᵐ s ∂haarAddCircle,
     _ = C := by rw [lintegral_mul_const _ hm, lintegral_eNorm_kernel hz, one_mul]
 
 /-- The Poisson means as a convolution. -/
-private lemma poisson_mul_toCircle (v : UnitAddCircle → ℂ) (ρ : ℝ) (t : UnitAddCircle) :
+private theorem poisson_mul_toCircle (v : UnitAddCircle → ℂ) (ρ : ℝ) (t : UnitAddCircle) :
     poisson v (ρ * toCircle t) =
       ∫ u : UnitAddCircle, poissonKernel 0 ρ (toCircle u) • v (t + u) ∂haarAddCircle := by
   have hk : ∀ u : UnitAddCircle, poissonKernel 0 (ρ * toCircle t) (toCircle (t + u)) =
@@ -110,7 +105,7 @@ private lemma poisson_mul_toCircle (v : UnitAddCircle → ℂ) (ρ : ℝ) (t : U
   simp only [hk]
 
 /-- The Poisson means are contractions of `L¹(𝕋)`. -/
-private lemma eLpNorm_poisson_le (hv : Integrable v haarAddCircle) (hρ : ρ ∈ Ico (0 : ℝ) 1) :
+private theorem eLpNorm_poisson_le (hv : Integrable v haarAddCircle) (hρ : ρ ∈ Ico (0 : ℝ) 1) :
     eLpNorm (fun t : UnitAddCircle ↦ poisson v (ρ * toCircle t)) 1 haarAddCircle ≤
       eLpNorm v 1 haarAddCircle := by
   have hρ1 : ‖(ρ : ℂ)‖ < 1 := by rw [Complex.norm_of_nonneg hρ.1]; exact hρ.2
@@ -135,18 +130,19 @@ private lemma eLpNorm_poisson_le (hv : Integrable v haarAddCircle) (hρ : ρ ∈
   simp_rw [he]
   rw [lintegral_mul_const _ hP.measurable.eNorm, lintegral_eNorm_kernel hρ1, one_mul]
 
-private lemma continuous_poisson (hv : Integrable v haarAddCircle) (hρ : ρ ∈ Ico (0 : ℝ) 1) :
+/-- The Poisson mean of radius `ρ < 1` of an integrable function is continuous. -/
+private theorem continuous_poisson (hv : Integrable v haarAddCircle) (hρ : ρ ∈ Ico (0 : ℝ) 1) :
     Continuous fun t : UnitAddCircle ↦ poisson v (ρ * toCircle t) := by
   have h1 : Continuous fun p : UnitAddCircle × UnitAddCircle ↦ (ρ : ℂ) * toCircle p.1 :=
-    continuous_const.mul (continuous_toCircle_coe.comp continuous_fst)
-  have h2 := continuous_toCircle_coe.comp (continuous_snd (X := UnitAddCircle))
+    continuous_const.mul (continuous_coe_toCircle.comp continuous_fst)
+  have h2 := continuous_coe_toCircle.comp (continuous_snd (X := UnitAddCircle))
   have hK : Continuous fun p : UnitAddCircle × UnitAddCircle ↦
       poissonKernel 0 (ρ * toCircle p.1) (toCircle p.2) := by
     simp only [poissonKernel_def, sub_zero]
     refine ((h2.norm.pow 2).sub (h1.norm.pow 2)).div ((h2.sub h1).norm.pow 2) fun p ↦
       pow_ne_zero 2 (norm_ne_zero_iff.2 (sub_ne_zero.2 fun h ↦ ?_))
     have h3 : ‖(ρ : ℂ) * toCircle p.1‖ < 1 := by
-      simpa using mul_toCircle_mem_ball hρ p.1
+      exact mem_ball_zero_iff.1 (mul_toCircle_mem_ball hρ p.1)
     rw [← show (toCircle p.2 : ℂ) = ρ * toCircle p.1 from h, Circle.norm_coe] at h3
     exact lt_irrefl _ h3
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hK.continuousOn
@@ -159,7 +155,7 @@ private lemma continuous_poisson (hv : Integrable v haarAddCircle) (hρ : ρ ∈
   · exact (hK.comp (continuous_id.prodMk continuous_const)).smul continuous_const
 
 /-- The Poisson means of a continuous real function converge pointwise. -/
-private lemma tendsto_poisson_ofReal {a : UnitAddCircle → ℝ} (ha : Continuous a)
+private theorem tendsto_poisson_ofReal {a : UnitAddCircle → ℝ} (ha : Continuous a)
     (t : UnitAddCircle) :
     Tendsto (fun ρ : ℝ ↦ poisson (fun s ↦ (a s : ℂ)) (ρ * toCircle t)) (𝓝[<] 1) (𝓝 (a t)) := by
   -- `a` is the restriction to the circle of a function `G` on the plane
@@ -192,7 +188,7 @@ private lemma tendsto_poisson_ofReal {a : UnitAddCircle → ℝ} (ha : Continuou
   exact hav.symm
 
 /-- The Poisson means of a continuous function converge pointwise. -/
-private lemma tendsto_poisson_of_continuous (hv : Continuous v) (t : UnitAddCircle) :
+private theorem tendsto_poisson_of_continuous (hv : Continuous v) (t : UnitAddCircle) :
     Tendsto (fun ρ : ℝ ↦ poisson v (ρ * toCircle t)) (𝓝[<] 1) (𝓝 (v t)) := by
   have hre := tendsto_poisson_ofReal (Complex.continuous_re.comp hv) t
   have him := tendsto_poisson_ofReal (Complex.continuous_im.comp hv) t
@@ -216,7 +212,7 @@ private lemma tendsto_poisson_of_continuous (hv : Continuous v) (t : UnitAddCirc
   ring
 
 /-- The Poisson means of a continuous function converge to it in `L¹(𝕋)`. -/
-private lemma tendsto_eLpNorm_poisson_sub_of_continuous (hv : Continuous v) :
+private theorem tendsto_eLpNorm_poisson_sub_of_continuous (hv : Continuous v) :
     Tendsto (fun ρ : ℝ ↦ eLpNorm (fun t : UnitAddCircle ↦ poisson v (ρ * toCircle t) - v t) 1
       haarAddCircle) (𝓝[<] 1) (𝓝 0) := by
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hv.continuousOn
@@ -240,7 +236,7 @@ private lemma tendsto_eLpNorm_poisson_sub_of_continuous (hv : Continuous v) :
   exact h.congr' (hm.mono fun ρ h ↦ (eLpNorm_one_eq_lintegral_eNorm h.aestronglyMeasurable).symm)
 
 /-- The Poisson means of an integrable function converge to it in `L¹(𝕋)`. -/
-private lemma tendsto_eLpNorm_poisson_sub (hv : Integrable v haarAddCircle) :
+private theorem tendsto_eLpNorm_poisson_sub (hv : Integrable v haarAddCircle) :
     Tendsto (fun ρ : ℝ ↦ eLpNorm (fun t : UnitAddCircle ↦ poisson v (ρ * toCircle t) - v t) 1
       haarAddCircle) (𝓝[<] 1) (𝓝 0) := by
   refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
@@ -273,12 +269,14 @@ private noncomputable def series (u : UnitAddCircle → ℂ) (z : ℂ) : ℂ :=
 
 variable {u : UnitAddCircle → ℂ}
 
-private lemma norm_fourierCoeff_le (hu : Integrable u haarAddCircle) (n : ℤ) :
+/-- The Fourier coefficients are bounded by the `L¹` norm. -/
+private theorem norm_fourierCoeff_le (hu : Integrable u haarAddCircle) (n : ℤ) :
     ‖AddCircle.fourierCoeff u n‖ ≤ ∫ t, ‖u t‖ ∂haarAddCircle :=
   norm_integral_le_of_norm_le hu.norm <| .of_forall fun t ↦ by
     rw [norm_smul, TauCeti.norm_fourier_apply, one_mul]
 
-private lemma differentiableOn_series (hu : Integrable u haarAddCircle) :
+/-- The power series `∑ û(n) zⁿ` is holomorphic in the disc. -/
+private theorem differentiableOn_series (hu : Integrable u haarAddCircle) :
     DifferentiableOn ℂ (series u) (Metric.ball 0 1) := by
   intro z hz
   obtain ⟨r, hzr, hr1⟩ := exists_between (mem_ball_zero_iff.1 hz)
@@ -296,7 +294,7 @@ private lemma differentiableOn_series (hu : Integrable u haarAddCircle) :
     (Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hzr))).differentiableWithinAt
 
 /-- Without coefficients of negative index, `∑ û(n) zⁿ` is the Poisson integral of `u`. -/
-private lemma poisson_eq_series (hu : Integrable u haarAddCircle)
+private theorem poisson_eq_series (hu : Integrable u haarAddCircle)
     (hneg : ∀ n < 0, AddCircle.fourierCoeff u n = 0) (hz : ‖z‖ < 1) :
     poisson u z = series u z := by
   have hz' : ‖(starRingEnd ℂ) z‖ < 1 := by rwa [RCLike.norm_conj]
@@ -326,7 +324,7 @@ private lemma poisson_eq_series (hu : Integrable u haarAddCircle)
   rw [h, e1, e2, add_sub_cancel_right]
 
 /-- Along a sequence of radii, `∑ û(n) zⁿ` tends to `u` almost everywhere on the circle. -/
-private lemma exists_seq_tendsto_series (hu : Integrable u haarAddCircle)
+private theorem exists_seq_tendsto_series (hu : Integrable u haarAddCircle)
     (hneg : ∀ n < 0, AddCircle.fourierCoeff u n = 0) :
     ∃ ρ : ℕ → ℝ, (∀ n, ρ n ∈ Ico (1 / 2 : ℝ) 1) ∧ ∀ᵐ t ∂haarAddCircle,
       Tendsto (fun n ↦ series u (ρ n * toCircle t)) atTop (𝓝 (u t)) := by
@@ -354,7 +352,7 @@ private lemma exists_seq_tendsto_series (hu : Integrable u haarAddCircle)
     (mem_ball_zero_iff.1 (mul_toCircle_mem_ball (hr0 (ns n)) t))
 
 /-- If `∑ û(n) zⁿ` vanishes in the disc, then `u = 0` almost everywhere. -/
-private lemma ae_eq_zero_of_series (hu : Integrable u haarAddCircle)
+private theorem ae_eq_zero_of_series (hu : Integrable u haarAddCircle)
     (hneg : ∀ n < 0, AddCircle.fourierCoeff u n = 0) (h : EqOn (series u) 0 (Metric.ball 0 1)) :
     u =ᵐ[haarAddCircle] 0 := by
   obtain ⟨ρ, hρ, hae⟩ := exists_seq_tendsto_series hu hneg
@@ -362,11 +360,29 @@ private lemma ae_eq_zero_of_series (hu : Integrable u haarAddCircle)
   refine tendsto_nhds_unique ht (tendsto_const_nhds.congr fun n ↦ (h ?_).symm)
   exact mul_toCircle_mem_ball ⟨by linarith [(hρ n).1], (hρ n).2⟩ t
 
-/-- An integrable function on the circle all of whose Fourier coefficients vanish is zero almost
-everywhere. -/
-private lemma ae_eq_zero_of_fourierCoeff (hu : Integrable u haarAddCircle)
-    (h : ∀ n, AddCircle.fourierCoeff u n = 0) : u =ᵐ[haarAddCircle] 0 :=
-  ae_eq_zero_of_series hu (fun n _ ↦ h n) fun z _ ↦ by simp [series, h]
+/-- The averages of `log⁺ ‖∑ û(n) zⁿ‖` on the circles of radius `< 1` are at most `‖u‖₁`. -/
+private theorem circleAverage_posLog_series_le (hu : Integrable u haarAddCircle)
+    (hneg : ∀ n < 0, AddCircle.fourierCoeff u n = 0) (hρ : ρ ∈ Ico (0 : ℝ) 1) :
+    Real.circleAverage (fun z ↦ Real.posLog ‖series u z‖) 0 ρ ≤ ∫ t, ‖u t‖ ∂haarAddCircle := by
+  have hz : ∀ t : UnitAddCircle, ‖(ρ : ℂ) * toCircle t‖ < 1 := fun t ↦
+    mem_ball_zero_iff.1 (mul_toCircle_mem_ball hρ t)
+  have hc : Continuous fun t : UnitAddCircle ↦ series u (ρ * toCircle t) :=
+    (differentiableOn_series hu).continuousOn.comp_continuous
+      (continuous_const.mul continuous_coe_toCircle) (mul_toCircle_mem_ball hρ)
+  have hav := AddCircle.integral_haarAddCircle_comp_toCircle (T := 1)
+    (fun z ↦ Real.posLog ‖series u z‖) 0 ρ
+  simp only [add_zero] at hav
+  have h1 : ∫ t : UnitAddCircle, ‖series u (ρ * toCircle t)‖ ∂haarAddCircle ≤
+      ∫ t, ‖u t‖ ∂haarAddCircle := by
+    have h := eLpNorm_poisson_le hu hρ
+    simp only [poisson_eq_series hu hneg (hz _)] at h
+    rw [hc.integrable_of_compactSpace.eLpNorm_one_eq_ofReal_integral_norm,
+      hu.eLpNorm_one_eq_ofReal_integral_norm] at h
+    exact (ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun _ ↦ norm_nonneg _)).1 h
+  rw [← hav]
+  refine le_trans (integral_mono (Real.continuous_posLog.comp hc.norm).integrable_of_compactSpace
+    hc.norm.integrable_of_compactSpace fun t ↦ ?_) h1
+  exact (Real.posLog_le_abs _).trans_eq (abs_norm _)
 
 /-- An integrable function on the circle without Fourier coefficients of negative index that
 vanishes on a set of positive measure is zero almost everywhere. -/
@@ -376,30 +392,7 @@ theorem ae_eq_zero_of_fourierCoeff_neg {u : UnitAddCircle → ℂ} (hu : Integra
   obtain ⟨ρ, hρ, hae⟩ := exists_seq_tendsto_series hu hneg
   refine ae_eq_zero_of_series hu hneg ?_
   have hρ0 : ∀ n, ρ n ∈ Ico (0 : ℝ) 1 := fun n ↦ ⟨by linarith [(hρ n).1], (hρ n).2⟩
-  -- The averages of `log⁺ ‖F‖` on the circles are at most `‖u‖₁`.
-  have hC : ∀ n, Real.circleAverage (fun z ↦ Real.posLog ‖series u z‖) 0 (ρ n) ≤
-      ∫ t, ‖u t‖ ∂haarAddCircle := by
-    intro n
-    have hz : ∀ t : UnitAddCircle, ‖(ρ n : ℂ) * toCircle t‖ < 1 := fun t ↦
-      mem_ball_zero_iff.1 (mul_toCircle_mem_ball (hρ0 n) t)
-    have hc : Continuous fun t : UnitAddCircle ↦ series u (ρ n * toCircle t) :=
-      (differentiableOn_series hu).continuousOn.comp_continuous
-        (continuous_const.mul continuous_toCircle_coe) (mul_toCircle_mem_ball (hρ0 n))
-    have hav := AddCircle.integral_haarAddCircle_comp_toCircle (T := 1)
-      (fun z ↦ Real.posLog ‖series u z‖) 0 (ρ n)
-    simp only [add_zero] at hav
-    have h1 : ∫ t : UnitAddCircle, ‖series u (ρ n * toCircle t)‖ ∂haarAddCircle ≤
-        ∫ t, ‖u t‖ ∂haarAddCircle := by
-      have h := eLpNorm_poisson_le hu (hρ0 n)
-      simp only [poisson_eq_series hu hneg (hz _)] at h
-      rw [hc.integrable_of_compactSpace.eLpNorm_one_eq_ofReal_integral_norm,
-        hu.eLpNorm_one_eq_ofReal_integral_norm] at h
-      exact (ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun _ ↦ norm_nonneg _)).1 h
-    rw [← hav]
-    refine le_trans (integral_mono
-      (Real.continuous_posLog.comp hc.norm).integrable_of_compactSpace
-      hc.norm.integrable_of_compactSpace fun t ↦ ?_) h1
-    exact (Real.posLog_le_abs _).trans_eq (abs_norm _)
+  have hC := fun n ↦ circleAverage_posLog_series_le hu hneg (hρ0 n)
   -- `W` is a measurable set of zeros of `u` at which the circle restrictions converge to `u`.
   set C := (toMeasurable haarAddCircle
     {t | ¬Tendsto (fun n ↦ series u (ρ n * toCircle t)) atTop (𝓝 (u t))})ᶜ
@@ -433,20 +426,22 @@ private noncomputable def partialCoeff (g : UnitAddCircle × UnitAddCircle → �
     (b : UnitAddCircle) : ℂ :=
   AddCircle.fourierCoeff (fun a ↦ g (a, b)) k
 
-private lemma integrable_fourier_mul_fst {g : UnitAddCircle × UnitAddCircle → ℂ}
+/-- Multiplication by a character in the first variable keeps integrability. -/
+private theorem integrable_fourier_mul_fst {g : UnitAddCircle × UnitAddCircle → ℂ}
     (hg : Integrable g (haarAddCircle.prod haarAddCircle)) (k : ℤ) :
     Integrable (fun x ↦ AddCircle.fourier (-k) x.1 • g x)
       (haarAddCircle.prod haarAddCircle) :=
   hg.bdd_smul 1 ((AddCircle.fourier (-k)).continuous.comp continuous_fst).aestronglyMeasurable
     (ae_of_all _ fun _ ↦ (TauCeti.norm_fourier_apply _ _).le)
 
-private lemma integrable_partialCoeff {g : UnitAddCircle × UnitAddCircle → ℂ}
+/-- The partial Fourier coefficients of an integrable function are integrable. -/
+private theorem integrable_partialCoeff {g : UnitAddCircle × UnitAddCircle → ℂ}
     (hg : Integrable g (haarAddCircle.prod haarAddCircle)) (k : ℤ) :
     Integrable (partialCoeff g k) haarAddCircle :=
   (integrable_fourier_mul_fst hg k).integral_prod_right
 
 /-- The coefficients of the partial coefficients are the Fourier coefficients on the torus. -/
-private lemma fourierCoeff_partialCoeff {f : UnitAddTorus (Fin 2) → ℂ}
+private theorem fourierCoeff_partialCoeff {f : UnitAddTorus (Fin 2) → ℂ}
     (hf : Integrable (fun x : UnitAddCircle × UnitAddCircle ↦ f ![x.1, x.2])
       (haarAddCircle.prod haarAddCircle)) (k m : ℤ) :
     AddCircle.fourierCoeff (partialCoeff (fun x ↦ f ![x.1, x.2]) k) m =
@@ -473,69 +468,68 @@ private lemma fourierCoeff_partialCoeff {f : UnitAddTorus (Fin 2) → ℂ}
   refine integral_congr_ae (ae_of_all _ fun b ↦ ?_)
   exact (integral_smul _ _).symm
 
+/-- For `f ∈ H^p(𝕋²)`, almost all the slices have vanishing partial coefficients of negative
+index. -/
+private theorem ae_partialCoeff_neg_eq_zero {p : ℝ≥0∞} {f : UnitAddTorus (Fin 2) → ℂ}
+    (hf : MemHardy p f) (hgi : Integrable (fun x : UnitAddCircle × UnitAddCircle ↦ f ![x.1, x.2])
+      (haarAddCircle.prod haarAddCircle)) :
+    ∀ᵐ b ∂haarAddCircle, ∀ k < 0, partialCoeff (fun x ↦ f ![x.1, x.2]) k b = 0 := by
+  have h : ∀ k : ℤ, k < 0 →
+      partialCoeff (fun x ↦ f ![x.1, x.2]) k =ᵐ[haarAddCircle] 0 := by
+    intro k hk
+    refine (integrable_partialCoeff hgi k).ae_eq_zero_of_forall_fourierCoeff_eq_zero fun m ↦ ?_
+    rw [fourierCoeff_partialCoeff hgi]
+    refine hf.coeff_eq_zero _ fun h ↦ ?_
+    have h0k : (0 : ℤ) ≤ k := by simpa using h 0
+    omega
+  rw [ae_all_iff]
+  intro k
+  rcases lt_or_ge k 0 with hk | hk
+  · exact (h k hk).mono fun b hb _ ↦ hb
+  · exact ae_of_all _ fun b hk' ↦ absurd hk' (not_lt.2 hk)
+
+/-- Fubini's theorem for the set of zeros of a function that is only a.e. strongly measurable: if
+almost all the slices vanish only on null sets, so does the function. -/
+private theorem ae_ne_zero_of_ae_ae {g : UnitAddCircle × UnitAddCircle → ℂ}
+    (hg : AEStronglyMeasurable g (haarAddCircle.prod haarAddCircle))
+    (h : ∀ᵐ b ∂haarAddCircle, ∀ᵐ a ∂haarAddCircle, g (a, b) ≠ 0) :
+    ∀ᵐ x ∂(haarAddCircle.prod haarAddCircle), g x ≠ 0 := by
+  obtain ⟨g', hg'm, hgg'⟩ := hg.aemeasurable
+  have hswap := (Measure.measurePreserving_swap (μ := haarAddCircle (T := 1))
+    (ν := haarAddCircle (T := 1))).quasiMeasurePreserving
+  have h' : ∀ᵐ y ∂(haarAddCircle.prod haarAddCircle), g' y.swap ≠ 0 := by
+    refine (Measure.ae_prod_iff_ae_ae
+      (((measurableSet_singleton 0).compl).preimage (hg'm.comp measurable_swap))).2 ?_
+    have hs : ∀ᵐ x ∂(haarAddCircle.prod haarAddCircle), g x.swap = g' x.swap := hswap.ae hgg'
+    filter_upwards [h, Measure.ae_ae_of_ae_prod hs] with b hb hb'
+    filter_upwards [hb, hb'] with a ha ha'
+    change g' (a, b) ≠ 0
+    rwa [← show g (a, b) = g' (a, b) from ha']
+  filter_upwards [hswap.ae h', hgg'] with x hx hx'
+  rw [Prod.swap_swap] at hx
+  exact hx' ▸ hx
+
 /-- A function of `H^p(𝕋²)`, `p ≥ 1`, that is not zero almost everywhere is different from zero
 almost everywhere. -/
 theorem MemHardy.ae_ne_zero {p : ℝ≥0∞} {f : UnitAddTorus (Fin 2) → ℂ} (hp : 1 ≤ p)
     (hf : MemHardy p f) (h0 : ¬ f =ᵐ[haarTorus] 0) : ∀ᵐ t ∂haarTorus, f t ≠ 0 := by
   by_contra hne
-  have hmp := (measurePreserving_finTwoArrow (haarAddCircle : Measure UnitAddCircle)).symm
-    MeasurableEquiv.finTwoArrow
-  set g : UnitAddCircle × UnitAddCircle → ℂ := fun x ↦ f ![x.1, x.2] with hg
-  have hge : g = f ∘ MeasurableEquiv.finTwoArrow.symm := by
-    funext x
+  have hmp := measurePreserving_finTwoArrow (haarAddCircle : Measure UnitAddCircle)
+  set g : UnitAddCircle × UnitAddCircle → ℂ := fun x ↦ f ![x.1, x.2]
+  have hge (t : UnitAddTorus (Fin 2)) : g (MeasurableEquiv.finTwoArrow t) = f t := by
     refine congrArg f (funext fun i ↦ ?_)
     fin_cases i <;> rfl
-  have hgi : Integrable g (haarAddCircle.prod haarAddCircle) :=
-    hge ▸ hmp.integrable_comp_of_integrable (hf.memLp.integrable hp)
-  -- the slices
+  have hgi : Integrable g (haarAddCircle.prod haarAddCircle) := by
+    refine (hmp.integrable_comp_emb MeasurableEquiv.finTwoArrow.measurableEmbedding).1 ?_
+    exact (hf.memLp.integrable hp).congr (.of_forall fun t ↦ (hge t).symm)
   have hslice : ∀ᵐ b ∂haarAddCircle, Integrable (fun a ↦ g (a, b)) haarAddCircle :=
     hgi.prod_left_ae
-  have hneg : ∀ᵐ b ∂haarAddCircle, ∀ k < 0, partialCoeff g k b = 0 := by
-    have h : ∀ k : ℤ, k < 0 → ∀ᵐ b ∂haarAddCircle, partialCoeff g k b = 0 := by
-      intro k hk
-      refine ae_eq_zero_of_fourierCoeff (integrable_partialCoeff hgi k) fun m ↦ ?_
-      rw [fourierCoeff_partialCoeff hgi]
-      refine hf.coeff_eq_zero _ fun h ↦ ?_
-      have h0k : (0 : ℤ) ≤ k := by simpa using h 0
-      omega
-    rw [ae_all_iff]
-    intro k
-    rcases lt_or_ge k 0 with hk | hk
-    · exact (h k hk).mono fun b hb _ ↦ hb
-    · exact ae_of_all _ fun b hk' ↦ absurd hk' (not_lt.2 hk)
-  -- a measurable version of `g`, to use Fubini's theorem for sets
-  obtain ⟨g', hg'm, hgg'⟩ := hgi.aestronglyMeasurable.aemeasurable
-  have hswap : ∀ q : ℂ → Prop, MeasurableSet {c | q c} →
-      (∀ᵐ b ∂haarAddCircle, ∀ᵐ a ∂haarAddCircle, q (g (a, b))) →
-      ∀ᵐ x ∂(haarAddCircle.prod haarAddCircle), q (g x) := by
-    intro q hq h
-    have hs : ∀ᵐ x ∂(haarAddCircle.prod haarAddCircle), g x.swap = g' x.swap :=
-      Measure.measurePreserving_swap.quasiMeasurePreserving.ae hgg'
-    have h' : ∀ᵐ y ∂(haarAddCircle.prod haarAddCircle), q (g' y.swap) := by
-      refine (Measure.ae_prod_iff_ae_ae (hq.preimage (hg'm.comp measurable_swap))).2 ?_
-      filter_upwards [h, Measure.ae_ae_of_ae_prod hs] with b hb hb'
-      filter_upwards [hb, hb'] with a ha ha'
-      change q (g' (a, b))
-      exact (show g (a, b) = g' (a, b) from ha') ▸ ha
-    have h'' : ∀ᵐ x ∂(haarAddCircle.prod haarAddCircle), q (g' x) := by
-      have := (Measure.measurePreserving_swap (μ := haarAddCircle)
-        (ν := haarAddCircle)).quasiMeasurePreserving.ae h'
-      simpa only [Prod.swap_swap] using this
-    filter_upwards [h'', hgg'] with x hx hx'
-    exact hx' ▸ hx
-  -- the set `B` of slices with many zeros has positive measure
-  have hB : ¬ ∀ᵐ b ∂haarAddCircle, ∀ᵐ a ∂haarAddCircle, g (a, b) ≠ 0 := by
-    intro h
-    refine hne ?_
-    have h1 := hswap (· ≠ 0) (measurableSet_singleton 0).compl h
-    have h2 := (measurePreserving_finTwoArrow
-      (haarAddCircle : Measure UnitAddCircle)).quasiMeasurePreserving.ae h1
-    refine h2.mono fun t ht ↦ ?_
-    have he : ![(MeasurableEquiv.finTwoArrow t).1, (MeasurableEquiv.finTwoArrow t).2] = t := by
-      funext i
-      fin_cases i <;> rfl
-    rwa [hg, show (fun x : UnitAddCircle × UnitAddCircle ↦ f ![x.1, x.2])
-      (MeasurableEquiv.finTwoArrow t) = f t from congrArg f he] at ht
+  have hneg : ∀ᵐ b ∂haarAddCircle, ∀ k < 0, partialCoeff g k b = 0 :=
+    ae_partialCoeff_neg_eq_zero hf hgi
+  -- the set of slices with many zeros has positive measure
+  have hB : ¬ ∀ᵐ b ∂haarAddCircle, ∀ᵐ a ∂haarAddCircle, g (a, b) ≠ 0 := fun h ↦
+    hne ((hmp.quasiMeasurePreserving.ae
+      (ae_ne_zero_of_ae_ae hgi.aestronglyMeasurable h)).mono fun t ht ↦ hge t ▸ ht)
   -- every partial coefficient vanishes
   have hcoeff : ∀ k : ℤ, partialCoeff g k =ᵐ[haarAddCircle] 0 := by
     intro k
@@ -550,21 +544,20 @@ theorem MemHardy.ae_ne_zero {p : ℝ≥0∞} {f : UnitAddTorus (Fin 2) → ℂ} 
     · filter_upwards [h, hslice, hneg] with b hb hbi hbn
       by_contra hz
       have hz' := ae_eq_zero_of_fourierCoeff_neg hbi hbn hz
-      refine hb ?_
-      rw [partialCoeff, AddCircle.fourierCoeff]
-      refine integral_eq_zero_of_ae (hz'.mono fun a ha ↦ ?_)
+      refine hb (integral_eq_zero_of_ae (hz'.mono fun a ha ↦ ?_))
       simp only [Pi.zero_apply] at ha
       simp [ha]
-  -- hence `f = 0`
-  have hg0 : ∀ᵐ x ∂(haarAddCircle.prod haarAddCircle), g x = 0 := by
-    refine hswap (· = 0) (measurableSet_singleton 0) ?_
-    filter_upwards [hslice, ae_all_iff.2 hcoeff] with b hbi hb
-    exact ae_eq_zero_of_fourierCoeff hbi hb
-  refine h0 (((measurePreserving_finTwoArrow
-    (haarAddCircle : Measure UnitAddCircle)).quasiMeasurePreserving.ae hg0).mono fun t ht ↦ ?_)
-  have he : ![(MeasurableEquiv.finTwoArrow t).1, (MeasurableEquiv.finTwoArrow t).2] = t := by
+  -- hence all the Fourier coefficients of `f` vanish
+  refine h0 (ae_eq_of_mFourierCoeff_eq (hf.memLp.integrable hp) (integrable_zero _ _ _) fun α ↦ ?_)
+  have hα : ![α 0, α 1] = α := by
     funext i
     fin_cases i <;> rfl
-  exact (congrArg f he).symm.trans ht
+  have h : mFourierCoeff f ![α 0, α 1] = 0 := by
+    rw [← fourierCoeff_partialCoeff hgi]
+    refine integral_eq_zero_of_ae ((hcoeff (α 0)).mono fun b hb ↦ ?_)
+    rw [Pi.zero_apply] at hb ⊢
+    exact (congrArg _ hb).trans (smul_zero _)
+  rw [← hα, h]
+  exact (integral_eq_zero_of_ae (.of_forall fun t ↦ by simp)).symm
 
 end SchwarzConverse

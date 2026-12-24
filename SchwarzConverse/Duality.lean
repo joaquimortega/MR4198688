@@ -7,6 +7,8 @@ module
 
 public import SchwarzConverse.Fejer
 public import SchwarzConverse.Vanishing
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.Analysis.Normed.Module.Annihilator
 
@@ -34,142 +36,63 @@ namespace SchwarzConverse
 
 variable {p q : ℝ≥0∞} {f g ψ φ : UnitAddTorus (Fin 2) → ℂ}
 
-private lemma coeff_def (f : UnitAddTorus (Fin 2) → ℂ) (α : Fin 2 → ℤ) :
-    mFourierCoeff f α = ∫ t, mFourier (-α) t * f t ∂haarTorus := rfl
+/-- Membership in `H^p` only depends on the class of the function. -/
+private theorem memHardy_congr (hf : MemHardy p f) (h : f =ᵐ[haarTorus] g) : MemHardy p g :=
+  ⟨hf.memLp.ae_eq h, fun α hα ↦ (mFourierCoeff_congr_haarTorus h α) ▸ hf.coeff_eq_zero α hα⟩
 
-private lemma coeff_congr (h : f =ᵐ[haarTorus] g) (α : Fin 2 → ℤ) :
-    mFourierCoeff f α = mFourierCoeff g α := by
-  rw [coeff_def, coeff_def]
-  exact integral_congr_ae (h.mono fun t ht ↦ by simp only [ht])
-
-private lemma integrable_mFourier_mul (hf : Integrable f haarTorus) (α : Fin 2 → ℤ) :
-    Integrable (fun t ↦ mFourier α t * f t) haarTorus :=
-  hf.bdd_mul (c := 1) (mFourier α).continuous.aestronglyMeasurable
-    (.of_forall fun t ↦ (mFourier α).norm_coe_le_norm t |>.trans mFourier_norm.le)
-
-private lemma memHardy_congr (hf : MemHardy p f) (h : f =ᵐ[haarTorus] g) : MemHardy p g :=
-  ⟨hf.memLp.ae_eq h, fun α hα ↦ (coeff_congr h α) ▸ hf.coeff_eq_zero α hα⟩
-
-private lemma integral_mul_conj_mFourier (f : UnitAddTorus (Fin 2) → ℂ) (α : Fin 2 → ℤ) :
-    pairing f (mFourier α) = mFourierCoeff f α := by
-  rw [coeff_def, pairing]
-  refine integral_congr_ae (.of_forall fun t ↦ ?_)
-  simp only [mFourier_neg, mul_comm]
-
-private lemma pairing_swap (f g : UnitAddTorus (Fin 2) → ℂ) : pairing f g = conj (pairing g f) := by
-  rw [pairing, pairing, ← integral_conj]
-  simp only [map_mul, Complex.conj_conj, mul_comm]
-
-private lemma pairing_mFourier (ψ : UnitAddTorus (Fin 2) → ℂ) (α : Fin 2 → ℤ) :
-    pairing (mFourier α) ψ = conj (mFourierCoeff ψ α) := by
-  rw [pairing_swap, integral_mul_conj_mFourier]
-
-private lemma pairing_congr_left {f' : UnitAddTorus (Fin 2) → ℂ} (h : f =ᵐ[haarTorus] f')
-    (φ : UnitAddTorus (Fin 2) → ℂ) : pairing f φ = pairing f' φ :=
-  integral_congr_ae (h.mono fun t ht ↦ by simp only [ht])
-
-private lemma mFourierCoeff_mFourier (α β : Fin 2 → ℤ) :
-    mFourierCoeff (mFourier α) β = if α = β then 1 else 0 := by
-  have h : ∀ t : UnitAddTorus (Fin 2), mFourier (-β) t * mFourier α t =
-      ∏ i, AddCircle.fourier (α i - β i) (t i) := fun t ↦ by
-    rw [← mFourier_add, neg_add_eq_sub]
-    rfl
-  have h1 : ∀ n : ℤ, ∫ x, AddCircle.fourier n x ∂haarAddCircle =
-      if n = 0 then 1 else 0 := fun n ↦ by
-    split_ifs with hn
-    · simp [hn]
-    · exact integral_eq_zero_of_add_right_eq_neg (AddCircle.fourier_add_half_inv_index hn one_pos)
-  simp only [coeff_def, h]
-  rw [integral_fintype_prod_eq_prod (fun i (x : UnitAddCircle) ↦ AddCircle.fourier (α i - β i) x)]
-  simp only [h1, sub_eq_zero, funext_iff, Fintype.prod_boole]
-  split_ifs <;> rfl
-
-private lemma memHardy_mFourier (p : ℝ≥0∞) {α : Fin 2 → ℤ} (hα : 0 ≤ α) :
-    MemHardy p (mFourier α) := by
-  refine ⟨(mFourier α).continuous.memLp_of_hasCompactSupport (.of_compactSpace _), fun β hβ ↦ ?_⟩
-  rw [mFourierCoeff_mFourier, ite_eq_right]
-  rintro rfl
-  exact hβ hα
-
-private lemma continuous_of_isAnalyticPoly (hφ : IsAnalyticPoly φ) : Continuous φ := by
+/-- An analytic polynomial is continuous. -/
+private theorem continuous_of_isAnalyticPoly (hφ : IsAnalyticPoly φ) : Continuous φ := by
   obtain ⟨s, c, -, rfl⟩ := hφ
   exact continuous_finsetSum _ fun α _ ↦ continuous_const.mul (mFourier α).continuous
 
-private lemma memLp_of_isAnalyticPoly (hφ : IsAnalyticPoly φ) (q : ℝ≥0∞) : MemLp φ q haarTorus :=
+/-- An analytic polynomial is in all the `L^q` spaces. -/
+private theorem memLp_of_isAnalyticPoly (hφ : IsAnalyticPoly φ) (q : ℝ≥0∞) : MemLp φ q haarTorus :=
   (continuous_of_isAnalyticPoly hφ).memLp_of_hasCompactSupport (.of_compactSpace _)
 
-private lemma memHardy_of_isAnalyticPoly (hφ : IsAnalyticPoly φ) (p : ℝ≥0∞) : MemHardy p φ := by
+/-- An analytic polynomial is in all the Hardy spaces. -/
+private theorem memHardy_of_isAnalyticPoly (hφ : IsAnalyticPoly φ) (p : ℝ≥0∞) : MemHardy p φ := by
   refine ⟨memLp_of_isAnalyticPoly hφ p, fun β hβ ↦ ?_⟩
   obtain ⟨s, c, hs, rfl⟩ := hφ
-  have hint : ∀ α : Fin 2 → ℤ, Integrable (mFourier α) haarTorus := fun α ↦
-    (mFourier α).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
-  simp only [coeff_def, Finset.mul_sum]
-  rw [integral_finsetSum _ fun α _ ↦ integrable_mFourier_mul ((hint α).const_mul _) _]
-  refine Finset.sum_eq_zero fun α hα ↦ ?_
-  simp only [mul_left_comm _ (c α)]
-  rw [integral_const_mul, ← coeff_def, mFourierCoeff_mFourier, ite_eq_right, mul_zero]
-  rintro rfl
-  exact hβ (hs α hα)
-
-private lemma integrable_mul_conj (hf : Integrable f haarTorus) (hφ : Continuous φ) :
-    Integrable (fun t ↦ f t * conj (φ t)) haarTorus := by
-  obtain ⟨M, hM⟩ := isCompact_univ.exists_bound_of_continuousOn hφ.continuousOn
-  exact hf.mul_bdd (c := M) (Complex.continuous_conj.comp hφ).aestronglyMeasurable
-    (.of_forall fun t ↦ by simpa using hM t (mem_univ t))
+  rw [TauCeti.UnitAddTorus.mFourierCoeff_sum_mul_mFourier, ite_eq_right fun h ↦ hβ (hs β h)]
 
 /-- `H^p(𝕋²)` as a subspace of `L^p(𝕋²)`. -/
 def hardySubmodule (p : ℝ≥0∞) [Fact (1 ≤ p)] : Submodule ℂ (Lp ℂ p haarTorus) where
   carrier := {f | MemHardy p f}
-  add_mem' := by
-    intro f g hf hg
-    have h1 : 1 ≤ p := Fact.out
-    refine memHardy_congr ⟨hf.memLp.add hg.memLp, fun α hα ↦ ?_⟩ (Lp.coeFn_add f g).symm
-    simp only [coeff_def, Pi.add_apply, mul_add]
-    rw [integral_add (integrable_mFourier_mul (hf.memLp.integrable h1) _)
-      (integrable_mFourier_mul (hg.memLp.integrable h1) _), ← coeff_def, ← coeff_def,
-      hf.coeff_eq_zero α hα, hg.coeff_eq_zero α hα, add_zero]
-  zero_mem' := by
-    refine memHardy_congr ⟨MemLp.zero, fun α _ ↦ ?_⟩ (Lp.coeFn_zero ℂ p haarTorus).symm
-    simp [coeff_def]
-  smul_mem' := by
-    intro c f hf
-    refine memHardy_congr ⟨hf.memLp.const_smul c, fun α hα ↦ ?_⟩ (Lp.coeFn_smul c f).symm
-    simp only [coeff_def, Pi.smul_apply, smul_eq_mul, mul_left_comm _ c]
-    rw [integral_const_mul, ← coeff_def, hf.coeff_eq_zero α hα, mul_zero]
+  add_mem' {f g} hf hg := ⟨Lp.memLp _, fun α hα ↦ by
+    have hi (k : Lp ℂ p haarTorus) : Integrable (fun t ↦ mFourier (-α) t • k t) haarTorus :=
+      ((Lp.memLp k).integrable Fact.out).bdd_mul (mFourier (-α)).continuous.aestronglyMeasurable
+        (.of_forall (mFourier (-α)).norm_coe_le_norm)
+    change ∫ t, mFourier (-α) t • (f + g) t ∂haarTorus = 0
+    rw [integral_congr_ae (g := fun t ↦ mFourier (-α) t • f t + mFourier (-α) t • g t)
+      ((Lp.coeFn_add f g).mono fun t ht ↦ by simp only [ht, Pi.add_apply, smul_add]),
+      integral_add (hi f) (hi g)]
+    exact (congr_arg₂ (· + ·) (hf.coeff_eq_zero α hα) (hg.coeff_eq_zero α hα)).trans
+      (add_zero 0)⟩
+  zero_mem' := ⟨Lp.memLp _, fun α _ ↦ integral_eq_zero_of_ae
+    ((Lp.coeFn_zero ℂ p haarTorus).mono fun t ht ↦ by
+      simp only [ht, Pi.zero_apply, smul_zero])⟩
+  smul_mem' c f hf := ⟨Lp.memLp _, fun α hα ↦ by
+    change ∫ t, mFourier (-α) t • (c • f) t ∂haarTorus = 0
+    rw [integral_congr_ae (g := fun t ↦ c • mFourier (-α) t • f t)
+      ((Lp.coeFn_smul c f).mono fun t ht ↦ by
+        simp only [ht, Pi.smul_apply, smul_comm c]), integral_smul]
+    exact (congr_arg (c • ·) (hf.coeff_eq_zero α hα)).trans (smul_zero c)⟩
 
 /-- The elements of `hardySubmodule p` are the classes of the functions of `H^p(𝕋²)`. -/
 theorem mem_hardySubmodule [Fact (1 ≤ p)] {f : Lp ℂ p haarTorus} :
     f ∈ hardySubmodule p ↔ MemHardy p f :=
   Iff.rfl
 
-/-- `|⟨f, φ⟩| ≤ M ‖f‖_p` for a continuous `φ`; used for the finiteness of the dual norm. -/
-private lemma exists_eNorm_pairing_le (hp : 1 ≤ p) (hφ : Continuous φ) :
-    ∃ M : ℝ≥0, ∀ f : UnitAddTorus (Fin 2) → ℂ, AEStronglyMeasurable f haarTorus →
-      ‖pairing f φ‖ₑ ≤ M * eLpNorm f p haarTorus := by
-  obtain ⟨M, hM⟩ := isCompact_univ.exists_bound_of_continuousOn hφ.continuousOn
-  refine ⟨M.toNNReal, fun f hf ↦ ?_⟩
-  calc ‖pairing f φ‖ₑ ≤ ∫⁻ t, ‖f t * conj (φ t)‖ₑ ∂haarTorus := eNorm_integral_le_lintegral_eNorm _
-    _ ≤ ∫⁻ t, M.toNNReal * ‖f t‖ₑ ∂haarTorus := by
-        refine lintegral_mono fun t ↦ ?_
-        rw [eNorm_mul, RCLike.eNorm_conj, mul_comm]
-        gcongr
-        rw [← ofReal_norm]
-        exact ENNReal.ofReal_le_ofReal (hM t (mem_univ t))
-    _ = M.toNNReal * eLpNorm f 1 haarTorus := by
-        rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top, eLpNorm_one_eq_lintegral_eNorm hf]
-    _ ≤ M.toNNReal * eLpNorm f p haarTorus := by
-        gcongr
-        exact eLpNorm_le_eLpNorm_of_exponent_le hp
-
-private lemma dualNorm_ne_top (hp : 1 ≤ p) (hφ : IsAnalyticPoly φ) : dualNorm p φ ≠ ∞ := by
-  obtain ⟨M, hM⟩ := exists_eNorm_pairing_le hp (continuous_of_isAnalyticPoly hφ)
-  refine ne_top_of_le_ne_top (ENNReal.coe_ne_top (r := M)) (iSup₂_le fun f hf ↦ ?_)
-  exact ENNReal.div_le_of_le_mul (hM f hf.memLp.aestronglyMeasurable)
-
-private lemma le_dualNorm (hf : MemHardy p f) (φ : UnitAddTorus (Fin 2) → ℂ) :
-    ‖pairing f φ‖ₑ / eLpNorm f p haarTorus ≤ dualNorm p φ :=
-  le_iSup₂ (f := fun (f : UnitAddTorus (Fin 2) → ℂ) (_ : MemHardy p f) ↦
-    ‖pairing f φ‖ₑ / eLpNorm f p haarTorus) f hf
+/-- The norm in `(H^p)*` of the functional given by an analytic polynomial is finite, `p ≥ 1`. -/
+private theorem dualNorm_ne_top (hp : 1 ≤ p) (hφ : IsAnalyticPoly φ) : dualNorm p φ ≠ ∞ := by
+  refine ne_top_of_le_ne_top (memLp_of_isAnalyticPoly hφ ∞).eLpNorm_ne_top
+    (iSup₂_le fun f hf ↦ ENNReal.div_le_of_le_mul ?_)
+  have hfm := hf.memLp.aestronglyMeasurable
+  refine (eNorm_pairing_le_mul 1 ∞ hfm (continuous_of_isAnalyticPoly hφ).aestronglyMeasurable).trans
+    ?_
+  rw [mul_comm]
+  gcongr
+  exact eLpNorm_le_eLpNorm_of_exponent_le hp
 
 /-- `|⟨f, φ⟩| ≤ ‖φ‖_{(H^p)*} ‖f‖_p`. -/
 theorem eNorm_pairing_le (hp : 1 ≤ p) (hf : MemHardy p f) (φ : UnitAddTorus (Fin 2) → ℂ) :
@@ -182,6 +105,23 @@ theorem eNorm_pairing_le (hp : 1 ≤ p) (hf : MemHardy p f) (φ : UnitAddTorus (
     simp [this]
   · exact (ENNReal.div_le_iff h0 hf.memLp.eLpNorm_ne_top).1 (le_dualNorm hf φ)
 
+/-- The norm in `(H^p)*` of the functional given by an analytic polynomial `φ ≠ 0` is not zero. -/
+theorem dualNorm_ne_zero (hp : 1 ≤ p) (hφ : IsAnalyticPoly φ) (hφ0 : φ ≠ 0) :
+    dualNorm p φ ≠ 0 := fun h ↦ by
+  have h1 := eNorm_pairing_le hp (memHardy_of_isAnalyticPoly hφ p) φ
+  rw [h, zero_mul, nonpos_iff_eq_zero, eNorm_eq_zero] at h1
+  have h2 : ∫ t, ‖φ t‖ ^ 2 ∂haarTorus = 0 := by
+    have : ((∫ t, ‖φ t‖ ^ 2 ∂haarTorus : ℝ) : ℂ) = pairing φ φ := by
+      rw [← integral_complex_ofReal, pairing]
+      simp only [Complex.mul_conj', Complex.ofReal_pow]
+    exact_mod_cast this.trans h1
+  have hφc := continuous_of_isAnalyticPoly hφ
+  have h3 := (integral_eq_zero_iff_of_nonneg (fun t ↦ sq_nonneg ‖φ t‖)
+    (hφc.norm.pow 2).integrable_of_compactSpace).1 h2
+  refine hφ0 ((hφc.ae_eq_iff_eq haarTorus continuous_const).1 (h3.mono fun t ht ↦ ?_))
+  change φ t = 0
+  simpa using ht
+
 /-- `dualNorm p φ` is the norm of the bounded functional `L_φ(f) = ⟨f, φ⟩` on `H^p(𝕋²)`. -/
 theorem exists_strongDual_eNorm_eq [Fact (1 ≤ p)] (hφ : IsAnalyticPoly φ) :
     ∃ L : StrongDual ℂ (hardySubmodule p),
@@ -190,7 +130,7 @@ theorem exists_strongDual_eNorm_eq [Fact (1 ≤ p)] (hφ : IsAnalyticPoly φ) :
   have hφc := continuous_of_isAnalyticPoly hφ
   have hd := dualNorm_ne_top hp hφ
   have hint : ∀ f : hardySubmodule p, Integrable (fun t ↦ (f : Lp ℂ p haarTorus) t * conj (φ t))
-      haarTorus := fun f ↦ integrable_mul_conj ((Lp.memLp _).integrable hp) hφc
+      haarTorus := fun f ↦ integrable_mul_conj_of_continuous ((Lp.memLp _).integrable hp) hφc
   let L₀ : hardySubmodule p →ₗ[ℂ] ℂ :=
     { toFun := fun f ↦ pairing (f : Lp ℂ p haarTorus) φ
       map_add' := fun f g ↦ by
@@ -219,17 +159,6 @@ theorem exists_strongDual_eNorm_eq [Fact (1 ≤ p)] (hφ : IsAnalyticPoly φ) :
     rw [hF, hN]
     exact ENNReal.div_le_of_le_mul (L.le_opENorm F)
 
-/-- Hölder's inequality for the inner product. -/
-private lemma eNorm_pairing_le_mul [p.HolderConjugate q] (hf : AEStronglyMeasurable f haarTorus)
-    (hψ : AEStronglyMeasurable ψ haarTorus) :
-    ‖pairing f ψ‖ₑ ≤ eLpNorm f p haarTorus * eLpNorm ψ q haarTorus := by
-  have hψ' : AEStronglyMeasurable (fun t ↦ conj (ψ t)) haarTorus :=
-    Complex.continuous_conj.comp_aestronglyMeasurable hψ
-  have h := eLpNorm_smul_le_mul_eLpNorm (p := p) (q := q) (r := 1) hf hψ'
-  rw [eLpNorm_one_eq_lintegral_eNorm (hf.smul hψ'),
-    eLpNorm_congr_norm_ae (g := ψ) hψ' hψ (.of_forall fun t ↦ RCLike.norm_conj _)] at h
-  exact (eNorm_integral_le_lintegral_eNorm _).trans h
-
 /-- If `Pψ = φ` then `‖φ‖_{(H^p)*} ≤ ‖ψ‖_q`, `1/p + 1/q = 1`, `p < ∞`. -/
 theorem dualNorm_le_eLpNorm [p.HolderConjugate q] (hp : p ≠ ∞) (hφ : IsAnalyticPoly φ)
     (h : IsRieszProj ψ φ) : dualNorm p φ ≤ eLpNorm ψ q haarTorus := by
@@ -241,7 +170,7 @@ theorem dualNorm_le_eLpNorm [p.HolderConjugate q] (hp : p ≠ ∞) (hφ : IsAnal
       (lt_top_iff_ne_top.2 htop)
   refine iSup₂_le fun f hf ↦ ENNReal.div_le_of_le_mul ?_
   rw [← hf.pairing_eq_of_isRieszProj hp hψ (memLp_of_isAnalyticPoly hφ q) h, mul_comm]
-  exact eNorm_pairing_le_mul hf.memLp.aestronglyMeasurable hψ.aestronglyMeasurable
+  exact eNorm_pairing_le_mul p q hf.memLp.aestronglyMeasurable hψ.aestronglyMeasurable
 
 /-- Hahn–Banach: there is `ψ ∈ L^q(𝕋²)` with `Pψ = φ` and `‖ψ‖_q = ‖φ‖_{(H^p)*}`. -/
 theorem exists_isRieszProj_eLpNorm_eq [p.HolderConjugate q] (hp : p ≠ ∞) (hφ : IsAnalyticPoly φ) :
@@ -296,20 +225,20 @@ private def noQuadrant (q : ℝ≥0∞) [Fact (1 ≤ q)] : Submodule ℂ (Lp ℂ
   add_mem' := fun {k l} hk hl α hα ↦ by
     have hint : ∀ k : Lp ℂ q haarTorus, Integrable k haarTorus := fun k ↦
       (Lp.memLp k).integrable Fact.out
-    rw [coeff_congr (Lp.coeFn_add k l)]
-    simp only [coeff_def, Pi.add_apply, mul_add]
+    rw [mFourierCoeff_congr_haarTorus (Lp.coeFn_add k l)]
+    simp only [mFourierCoeff_eq_integral, Pi.add_apply, mul_add]
     rw [integral_add (integrable_mFourier_mul (hint k) _) (integrable_mFourier_mul (hint l) _),
-      ← coeff_def, ← coeff_def, hk α hα, hl α hα, add_zero]
+      ← mFourierCoeff_eq_integral, ← mFourierCoeff_eq_integral, hk α hα, hl α hα, add_zero]
   zero_mem' := fun α _ ↦ by
-    rw [coeff_congr (Lp.coeFn_zero ℂ q haarTorus)]
-    simp [coeff_def]
+    rw [mFourierCoeff_congr_haarTorus (Lp.coeFn_zero ℂ q haarTorus)]
+    simp
   smul_mem' := fun c k hk α hα ↦ by
-    rw [coeff_congr (Lp.coeFn_smul c k)]
-    simp only [coeff_def, Pi.smul_apply, smul_eq_mul, mul_left_comm _ c]
-    rw [integral_const_mul, ← coeff_def, hk α hα, mul_zero]
+    rw [mFourierCoeff_congr_haarTorus (Lp.coeFn_smul c k)]
+    simp only [mFourierCoeff_eq_integral, Pi.smul_apply, smul_eq_mul, mul_left_comm _ c]
+    rw [integral_const_mul, ← mFourierCoeff_eq_integral, hk α hα, mul_zero]
 
 /-- The distance from the minimal `ψ` to `noQuadrant q` is the norm of the functional. -/
-private lemma infDist_noQuadrant [p.HolderConjugate q] [Fact (1 ≤ q)] (hp : p ≠ ∞)
+private theorem infDist_noQuadrant [p.HolderConjugate q] [Fact (1 ≤ q)] (hp : p ≠ ∞)
     (hφ : IsAnalyticPoly φ) (hψ : MemLp ψ q haarTorus) (hP : IsRieszProj ψ φ)
     (hψn : eLpNorm ψ q haarTorus = dualNorm p φ) :
     Metric.infDist (hψ.toLp ψ) (noQuadrant q : Set (Lp ℂ q haarTorus)) =
@@ -323,9 +252,10 @@ private lemma infDist_noQuadrant [p.HolderConjugate q] [Fact (1 ≤ q)] (hp : p 
     refine ⟨(hψ.integrable Fact.out).sub (hint k), hP.integrable_right, fun α ↦ ?_⟩
     rw [hP.coeff_eq]
     split_ifs with hα
-    · simp only [coeff_def, mul_sub]
+    · simp only [mFourierCoeff_eq_integral, mul_sub]
       rw [integral_sub (integrable_mFourier_mul (hψ.integrable Fact.out) _)
-        (integrable_mFourier_mul (hint k) _), ← coeff_def, ← coeff_def, hk α hα, sub_zero]
+        (integrable_mFourier_mul (hint k) _), ← mFourierCoeff_eq_integral,
+        ← mFourierCoeff_eq_integral, hk α hα, sub_zero]
     · rfl
   have h := dualNorm_le_eLpNorm (p := p) (q := q) hp hφ hsub
   have hc : eLpNorm (fun t ↦ ψ t - k t) q haarTorus = ‖hψ.toLp ψ - k‖ₑ := by
@@ -337,19 +267,12 @@ private lemma infDist_noQuadrant [p.HolderConjugate q] [Fact (1 ≤ q)] (hp : p 
   rw [dist_eq_norm, ← toReal_eNorm]
   exact ENNReal.toReal_mono eNorm_ne_top h
 
-/-- The supremum in (5) is attained, `1 < p < ∞`. -/
-theorem exists_isExtremal (hp : 1 < p) (hp' : p ≠ ∞) (hφ : IsAnalyticPoly φ) :
-    ∃ g, IsExtremal p φ g := by
+/-- The Hahn–Banach step of the existence of extremal functions, `1 < p < ∞`: a function `g` of
+the unit ball of `H^p(𝕋²)` with `⟨g, φ⟩ = ‖φ‖_{(H^p)*}`. -/
+private theorem exists_memHardy_pairing_eq (hp : 1 < p) (hp' : p ≠ ∞) (hφ : IsAnalyticPoly φ) :
+    ∃ g, MemHardy p g ∧ eLpNorm g p haarTorus ≤ 1 ∧
+      pairing g φ = ((dualNorm p φ).toReal : ℂ) := by
   have hp1 : 1 ≤ p := hp.le
-  by_cases hd : dualNorm p φ = 0
-  · refine ⟨mFourier 0, ?_⟩
-    have hg := memHardy_mFourier p (α := 0) le_rfl
-    have h0 : pairing (mFourier 0) φ = 0 := by
-      simpa [hd] using eNorm_pairing_le hp1 hg φ
-    refine ⟨hg, fun h ↦ ?_, by simp [h0], by simp [h0, hd]⟩
-    have h1 := coeff_congr h 0
-    rw [mFourierCoeff_mFourier, ite_eq_left rfl] at h1
-    simp [coeff_def] at h1
   have : Fact (1 ≤ p) := ⟨hp1⟩
   set q := p.conjExponent with hqdef
   have : p.HolderConjugate q := inferInstance
@@ -384,17 +307,34 @@ theorem exists_isExtremal (hp : 1 < p) (hp' : p ≠ ∞) (hφ : IsAnalyticPoly �
     have hm : MemLp (mFourier α) q haarTorus :=
       (mFourier α).continuous.memLp_of_hasCompactSupport (.of_compactSpace _)
     have hK : hm.toLp _ ∈ noQuadrant q := fun β hβ ↦ by
-      rw [coeff_congr hm.coeFn_toLp, mFourierCoeff_mFourier, ite_eq_right]
+      rw [mFourierCoeff_congr_haarTorus hm.coeFn_toLp,
+        TauCeti.UnitAddTorus.mFourierCoeff_mFourier, Pi.single_eq_of_ne]
       rintro rfl
       exact hα hβ
     have h0 := hΛK _ hK
     rw [hΛg, pairing_congr_left hm.coeFn_toLp, pairing_mFourier] at h0
     exact (map_eq_zero _).1 h0
   have hpair : pairing g φ = ((dualNorm p φ).toReal : ℂ) := by
-    rw [← hgH.pairing_eq_of_isRieszProj hp' hψ (memLp_of_isAnalyticPoly hφ q) hP, pairing_swap,
+    rw [← hgH.pairing_eq_of_isRieszProj hp' hψ (memLp_of_isAnalyticPoly hφ q) hP, ← conj_pairing,
       ← pairing_congr_left hψ.coeFn_toLp g, ← hψ', ← hΛg, hΛψ, hψ',
       infDist_noQuadrant hp' hφ hψ hP hψn]
     exact Complex.conj_ofReal _
+  exact ⟨g, hgH, hg1, hpair⟩
+
+/-- The supremum in (5) is attained, `1 < p < ∞`. -/
+theorem exists_isExtremal (hp : 1 < p) (hp' : p ≠ ∞) (hφ : IsAnalyticPoly φ) :
+    ∃ g, IsExtremal p φ g := by
+  have hp1 : 1 ≤ p := hp.le
+  by_cases hd : dualNorm p φ = 0
+  · refine ⟨mFourier 0, ?_⟩
+    have hg := memHardy_mFourier p (α := 0) le_rfl
+    have h0 : pairing (mFourier 0) φ = 0 := by
+      simpa [hd] using eNorm_pairing_le hp1 hg φ
+    refine ⟨hg, fun h ↦ ?_, by simp [h0], by simp [h0, hd]⟩
+    have h1 := mFourierCoeff_congr_haarTorus h 0
+    rw [TauCeti.UnitAddTorus.mFourierCoeff_mFourier, Pi.single_eq_same] at h1
+    simp at h1
+  obtain ⟨g, hgH, hg1, hpair⟩ := exists_memHardy_pairing_eq hp hp' hφ
   have hen : ‖pairing g φ‖ₑ = dualNorm p φ := by
     rw [hpair, ← ofReal_norm, Complex.norm_of_nonneg ENNReal.toReal_nonneg,
       ENNReal.ofReal_toReal (dualNorm_ne_top hp1 hφ)]
@@ -413,13 +353,22 @@ private noncomputable def dualFun (p : ℝ) (g : UnitAddTorus (Fin 2) → ℂ)
     (t : UnitAddTorus (Fin 2)) : ℂ :=
   (‖g t‖ ^ (p - 2) : ℝ) * g t
 
-private lemma norm_dualFun {p : ℝ} {t : UnitAddTorus (Fin 2)} (h : g t ≠ 0) :
+/-- `|(|g|^{p-2} g)| = |g|^{p-1}` where `g ≠ 0`. -/
+private theorem norm_dualFun {p : ℝ} {t : UnitAddTorus (Fin 2)} (h : g t ≠ 0) :
     ‖dualFun p g t‖ = ‖g t‖ ^ (p - 1) := by
   have h' : 0 < ‖g t‖ := norm_pos_iff.2 h
   rw [dualFun, norm_mul, Complex.norm_of_nonneg (by positivity),
     show p - 1 = p - 2 + 1 by ring, Real.rpow_add_one h'.ne']
 
-private lemma mul_conj_dualFun {p : ℝ} (hp : p ≠ 0) (t : UnitAddTorus (Fin 2)) :
+/-- `|(|g|^{p-2} g)| = |g|^{p-1}` everywhere if `p ≠ 1`. -/
+private theorem norm_dualFun_of_ne_one {p : ℝ} (hp : p - 1 ≠ 0) (g : UnitAddTorus (Fin 2) → ℂ)
+    (t : UnitAddTorus (Fin 2)) : ‖dualFun p g t‖ = ‖g t‖ ^ (p - 1) := by
+  rcases eq_or_ne (g t) 0 with h | h
+  · simp [dualFun, h, Real.zero_rpow hp]
+  · exact norm_dualFun h
+
+/-- `g conj(|g|^{p-2} g) = |g|^p`. -/
+private theorem mul_conj_dualFun {p : ℝ} (hp : p ≠ 0) (t : UnitAddTorus (Fin 2)) :
     g t * conj (dualFun p g t) = (‖g t‖ ^ p : ℝ) := by
   rcases eq_or_ne (g t) 0 with h | h
   · simp [h, Real.zero_rpow hp]
@@ -431,13 +380,14 @@ private lemma mul_conj_dualFun {p : ℝ} (hp : p ≠ 0) (t : UnitAddTorus (Fin 2
   push_cast
   ring
 
-private lemma aestronglyMeasurable_dualFun (p : ℝ) (hg : AEStronglyMeasurable g haarTorus) :
+/-- `|g|^{p-2} g` is measurable if `g` is. -/
+private theorem aestronglyMeasurable_dualFun (p : ℝ) (hg : AEStronglyMeasurable g haarTorus) :
     AEStronglyMeasurable (dualFun p g) haarTorus := by
   have h : Measurable fun w : ℂ ↦ ((‖w‖ ^ (p - 2) : ℝ) : ℂ) * w := by fun_prop
   exact (h.comp_aemeasurable hg.aemeasurable).aestronglyMeasurable
 
 /-- `‖g‖_p^p = ∫ |g|^p`, and the norm is finite and not zero. -/
-private lemma norm_data {p : ℝ} (hp : 1 ≤ p) (hg : MemLp g (.ofReal p) haarTorus)
+private theorem norm_data {p : ℝ} (hp : 1 ≤ p) (hg : MemLp g (.ofReal p) haarTorus)
     (hg0 : ¬ g =ᵐ[haarTorus] 0) :
     ∃ N : ℝ, 0 < N ∧ eLpNorm g (.ofReal p) haarTorus = .ofReal N ∧
       ∫ t, ‖g t‖ ^ p ∂haarTorus = N ^ p := by
@@ -451,7 +401,7 @@ private lemma norm_data {p : ℝ} (hp : 1 ≤ p) (hg : MemLp g (.ofReal p) haarT
     ENNReal.toReal_ofReal (by positivity), Real.rpow_inv_rpow hI hp0.ne']
 
 /-- `|g|^{p-2} g` belongs to `L^q` and `‖|g|^{p-2} g‖_q = ‖g‖_p^{p-1}`. -/
-private lemma exists_holderConjugate_dualFun {p : ℝ} (hp : 1 ≤ p)
+private theorem exists_holderConjugate_dualFun {p : ℝ} (hp : 1 ≤ p)
     (hg : MemLp g (.ofReal p) haarTorus) (hne : p = 1 → ∀ᵐ t ∂haarTorus, g t ≠ 0) {N : ℝ}
     (hN : 0 < N) (hgN : eLpNorm g (.ofReal p) haarTorus = .ofReal N) :
     ∃ q : ℝ≥0∞, (ENNReal.ofReal p).HolderConjugate q ∧ MemLp (dualFun p g) q haarTorus ∧
@@ -475,10 +425,7 @@ private lemma exists_holderConjugate_dualFun {p : ℝ} (hp : 1 ≤ p)
   have hQ : (ENNReal.ofReal p).HolderConjugate (.ofReal (p / (p - 1))) := hconj.ennrealOfReal
   have he : eLpNorm (dualFun p g) (.ofReal (p / (p - 1))) haarTorus = .ofReal (N ^ (p - 1)) := by
     have hn : ∀ᵐ t ∂haarTorus, ‖dualFun p g t‖ = ‖‖g t‖ ^ (p - 1)‖ := .of_forall fun t ↦ by
-      rw [Real.norm_of_nonneg (by positivity)]
-      rcases eq_or_ne (g t) 0 with h | h
-      · simp [dualFun, h, Real.zero_rpow hp1.ne']
-      · exact norm_dualFun h
+      rw [Real.norm_of_nonneg (by positivity), norm_dualFun_of_ne_one hp1.ne']
     have hm : AEStronglyMeasurable (fun t ↦ ‖g t‖ ^ (p - 1)) haarTorus :=
       (hg.aestronglyMeasurable.norm.aemeasurable.pow_const _).aestronglyMeasurable
     rw [eLpNorm_congr_norm_ae hGm hm hn, eLpNorm_norm_rpow g hg.aestronglyMeasurable hp1,
@@ -489,7 +436,7 @@ private lemma exists_holderConjugate_dualFun {p : ℝ} (hp : 1 ≤ p)
   exact ENNReal.ofReal_lt_top
 
 /-- Equality in Hölder's inequality, `p = 1`. -/
-private lemma ae_eq_of_pairing_eq_one {D N : ℝ} (hg : Integrable g haarTorus)
+private theorem ae_eq_of_pairing_eq_one {D N : ℝ} (hg : Integrable g haarTorus)
     (hg0 : ∀ᵐ t ∂haarTorus, g t ≠ 0) (hψ : ∀ᵐ t ∂haarTorus, ‖ψ t‖ ≤ D)
     (hψm : AEStronglyMeasurable ψ haarTorus) (hN : ∫ t, ‖g t‖ ∂haarTorus = N)
     (h : pairing g ψ = (D * N : ℝ)) :
@@ -533,7 +480,7 @@ private lemma ae_eq_of_pairing_eq_one {D N : ℝ} (hg : Integrable g haarTorus)
   linear_combination h5
 
 /-- The pointwise equality case: `|b| = D (|a|/N)^{p-1}` and `a conj(b) ≥ 0` determine `b`. -/
-private lemma eq_of_norm_eq_of_re_eq {p D N : ℝ} (hp : 1 < p) (hN : 0 < N) {a b : ℂ}
+private theorem eq_of_norm_eq_of_re_eq {p D N : ℝ} (hp : 1 < p) (hN : 0 < N) {a b : ℂ}
     (hb : ‖b‖ = D * (‖a‖ / N) ^ (p - 1)) (hab : (a * conj b).re = ‖a‖ * ‖b‖) :
     b = ((D / N ^ (p - 1) : ℝ) : ℂ) * ((‖a‖ ^ (p - 2) : ℝ) * a) := by
   rcases eq_or_ne a 0 with ha | ha
@@ -568,8 +515,21 @@ private lemma eq_of_norm_eq_of_re_eq {p D N : ℝ} (hp : 1 < p) (hN : 0 < N) {a 
   rw [h4] at h3
   rw [← mul_assoc, ← Complex.ofReal_mul, ← h3]
 
+/-- The term `(|u|/N)^p / p` of Young's inequality, where `‖u‖_p = N`, is integrable and has
+integral `1/p`. -/
+private theorem integral_young_term {p N : ℝ} {u : UnitAddTorus (Fin 2) → ℂ} (hp : 0 < p)
+    (hN : 0 < N) (hu : MemLp u (.ofReal p) haarTorus)
+    (huN : ∫ t, ‖u t‖ ^ p ∂haarTorus = N ^ p) :
+    Integrable (fun t ↦ (‖u t‖ / N) ^ p / p) haarTorus ∧
+      ∫ t, (‖u t‖ / N) ^ p / p ∂haarTorus = p⁻¹ := by
+  have h := hu.integrable_norm_rpow (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top
+  rw [ENNReal.toReal_ofReal hp.le] at h
+  simp only [Real.div_rpow (norm_nonneg _) hN.le]
+  refine ⟨(h.div_const _).div_const _, ?_⟩
+  rw [integral_div, integral_div, huN, div_self (by positivity), one_div]
+
 /-- Equality in Hölder's inequality, `1 < p < ∞`. -/
-private lemma ae_eq_of_pairing_eq {p r D N : ℝ} (hpr : p.HolderConjugate r) (hD : 0 < D)
+private theorem ae_eq_of_pairing_eq {p r D N : ℝ} (hpr : p.HolderConjugate r) (hD : 0 < D)
     (hN : 0 < N) (hg : MemLp g (.ofReal p) haarTorus) (hψ : MemLp ψ (.ofReal r) haarTorus)
     (hgN : ∫ t, ‖g t‖ ^ p ∂haarTorus = N ^ p) (hψD : ∫ t, ‖ψ t‖ ^ r ∂haarTorus = D ^ r)
     (h : pairing g ψ = (D * N : ℝ)) :
@@ -580,17 +540,8 @@ private lemma ae_eq_of_pairing_eq {p r D N : ℝ} (hpr : p.HolderConjugate r) (h
     MemLp.integrable_mul (p := .ofReal p) (q := .ofReal r) hg hψ.star
   set u : UnitAddTorus (Fin 2) → ℝ := fun t ↦ (‖g t‖ / N) ^ p / p + (‖ψ t‖ / D) ^ r / r -
     (g t * conj (ψ t)).re / (D * N) with hu
-  have hgi : Integrable (fun t ↦ (‖g t‖ / N) ^ p / p) haarTorus := by
-    have h1 := hg.integrable_norm_rpow (ENNReal.ofReal_pos.2 hpr.pos).ne' ENNReal.ofReal_ne_top
-    rw [ENNReal.toReal_ofReal hpr.nonneg] at h1
-    simp only [Real.div_rpow (norm_nonneg _) hN.le]
-    exact (h1.div_const _).div_const _
-  have hψi : Integrable (fun t ↦ (‖ψ t‖ / D) ^ r / r) haarTorus := by
-    have h1 := hψ.integrable_norm_rpow (ENNReal.ofReal_pos.2 hpr.symm.pos).ne'
-      ENNReal.ofReal_ne_top
-    rw [ENNReal.toReal_ofReal hpr.symm.nonneg] at h1
-    simp only [Real.div_rpow (norm_nonneg _) hD.le]
-    exact (h1.div_const _).div_const _
+  obtain ⟨hgi, e1⟩ := integral_young_term hpr.pos hN hg hgN
+  obtain ⟨hψi, e2⟩ := integral_young_term hpr.symm.pos hD hψ hψD
   have hy : ∀ t, ‖g t‖ / N * (‖ψ t‖ / D) ≤ (‖g t‖ / N) ^ p / p + (‖ψ t‖ / D) ^ r / r :=
     fun t ↦ Real.young_inequality_of_nonneg (by positivity) (by positivity) hpr
   have hre : ∀ t, (g t * conj (ψ t)).re / (D * N) ≤ ‖g t‖ / N * (‖ψ t‖ / D) := fun t ↦ by
@@ -601,12 +552,6 @@ private lemma ae_eq_of_pairing_eq {p r D N : ℝ} (hpr : p.HolderConjugate r) (h
   have hui : Integrable u haarTorus := (hgi.add hψi).sub (hi.re.div_const _)
   have h0 : ∫ t, u t ∂haarTorus = 0 := by
     have hr : ∫ t, (g t * conj (ψ t)).re ∂haarTorus = (pairing g ψ).re := integral_re hi
-    have e1 : ∫ t, (‖g t‖ / N) ^ p / p ∂haarTorus = p⁻¹ := by
-      simp only [Real.div_rpow (norm_nonneg _) hN.le]
-      rw [integral_div, integral_div, hgN, div_self (by positivity), one_div]
-    have e2 : ∫ t, (‖ψ t‖ / D) ^ r / r ∂haarTorus = r⁻¹ := by
-      simp only [Real.div_rpow (norm_nonneg _) hD.le]
-      rw [integral_div, integral_div, hψD, div_self (by positivity), one_div]
     have e3 : ∫ t, (g t * conj (ψ t)).re / (D * N) ∂haarTorus = 1 := by
       rw [integral_div, hr, h, Complex.ofReal_re, div_self hDN.ne']
     have e4 : Integrable (fun t ↦ (g t * conj (ψ t)).re / (D * N)) haarTorus :=
@@ -633,7 +578,7 @@ private lemma ae_eq_of_pairing_eq {p r D N : ℝ} (hpr : p.HolderConjugate r) (h
 
 /-- The implication (5) ⟹ (6), with the function `ψ` of Hahn–Banach: an extremal function `g`
 satisfies `ψ = (‖φ‖_{(H^p)*} / ‖g‖_p^{p-1}) |g|^{p-2} g`. -/
-private lemma IsExtremal.ae_eq_dualFun {p : ℝ} (hp : 1 ≤ p) (hφ : IsAnalyticPoly φ) (hφ0 : φ ≠ 0)
+private theorem IsExtremal.ae_eq_dualFun {p : ℝ} (hp : 1 ≤ p) (hφ : IsAnalyticPoly φ) (hφ0 : φ ≠ 0)
     (hg : IsExtremal (.ofReal p) φ g) {q : ℝ≥0∞} [(ENNReal.ofReal p).HolderConjugate q]
     (hψ : MemLp ψ q haarTorus) (hP : IsRieszProj ψ φ)
     (hψn : eLpNorm ψ q haarTorus = dualNorm (.ofReal p) φ) :
@@ -645,20 +590,7 @@ private lemma IsExtremal.ae_eq_dualFun {p : ℝ} (hp : 1 ≤ p) (hφ : IsAnalyti
   obtain ⟨N, hN, hgN, hI⟩ := norm_data hp hg1 hg.ne_zero
   have hdt := dualNorm_ne_top hP1 hφ
   set D := (dualNorm (.ofReal p) φ).toReal with hDdef
-  have hd0 : dualNorm (.ofReal p) φ ≠ 0 := fun h ↦ by
-    have h1 := eNorm_pairing_le hP1 (memHardy_of_isAnalyticPoly hφ (.ofReal p)) φ
-    rw [h, zero_mul, nonpos_iff_eq_zero, eNorm_eq_zero] at h1
-    have h2 : ∫ t, ‖φ t‖ ^ 2 ∂haarTorus = 0 := by
-      have : ((∫ t, ‖φ t‖ ^ 2 ∂haarTorus : ℝ) : ℂ) = pairing φ φ := by
-        rw [← integral_complex_ofReal, pairing]
-        simp only [Complex.mul_conj', Complex.ofReal_pow]
-      exact_mod_cast this.trans h1
-    have hφc := continuous_of_isAnalyticPoly hφ
-    have h3 := (integral_eq_zero_iff_of_nonneg (fun t ↦ sq_nonneg ‖φ t‖)
-      ((hφc.norm.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _))).1 h2
-    refine hφ0 ((hφc.ae_eq_iff_eq haarTorus continuous_const).1 (h3.mono fun t ht ↦ ?_))
-    change φ t = 0
-    simpa using ht
+  have hd0 := dualNorm_ne_zero hP1 hφ hφ0
   have hD : 0 < D := ENNReal.toReal_pos hd0 hdt
   have hdD : dualNorm (.ofReal p) φ = .ofReal D := (ENNReal.ofReal_toReal hdt).symm
   have hpair : pairing g ψ = (D * N : ℝ) := by
@@ -720,13 +652,9 @@ theorem IsExtremal.ae_eq_of_eLpNorm_eq {g' : UnitAddTorus (Fin 2) → ℂ} (hp :
   filter_upwards [h1, h2] with t a b
   have hG : dualFun P g t = dualFun P g' t := mul_left_cancel₀ hκ (a.symm.trans b)
   have hP0 : P - 1 ≠ 0 := by linarith
-  have hnorm : ∀ u : UnitAddTorus (Fin 2) → ℂ, ‖dualFun P u t‖ = ‖u t‖ ^ (P - 1) := fun u ↦ by
-    rcases eq_or_ne (u t) 0 with h | h
-    · simp [dualFun, h, Real.zero_rpow hP0]
-    · exact norm_dualFun h
   have hn : ‖g t‖ = ‖g' t‖ :=
     (Real.rpow_left_inj (norm_nonneg _) (norm_nonneg _) hP0).1
-      (by rw [← hnorm g, ← hnorm g', hG])
+      (by rw [← norm_dualFun_of_ne_one hP0, ← norm_dualFun_of_ne_one hP0, hG])
   rcases eq_or_ne (g t) 0 with h0 | h0
   · rw [h0, norm_zero, eq_comm, norm_eq_zero] at hn
     rw [h0, hn]
@@ -736,6 +664,81 @@ theorem IsExtremal.ae_eq_of_eLpNorm_eq {g' : UnitAddTorus (Fin 2) → ℂ} (hp :
   rw [dualFun, dualFun, ← hn] at hG
   exact mul_left_cancel₀ hc hG
 
+/-- The implication (5) ⟹ (6): `P(|g|^{p-2} g) = C φ` with `C > 0` for an extremal `g`. -/
+private theorem IsExtremal.exists_isRieszProj_dualFun {p : ℝ} (hp : 1 ≤ p) (hφ : IsAnalyticPoly φ)
+    (hφ0 : φ ≠ 0) (hext : IsExtremal (.ofReal p) φ g) :
+    ∃ C : ℝ, 0 < C ∧ IsRieszProj (dualFun p g) (fun t ↦ C * φ t) := by
+  have hP1 : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.2 hp
+  have hg := hext.memHardy
+  obtain ⟨N, hN, hgN, -⟩ := norm_data hp hg.memLp hext.ne_zero
+  obtain ⟨q, hq, hG, -⟩ := exists_holderConjugate_dualFun hp hg.memLp
+    (fun _ ↦ hg.ae_ne_zero hP1 hext.ne_zero) hN hgN
+  have hGi : Integrable (dualFun p g) haarTorus :=
+    hG.integrable (ENNReal.HolderConjugate.one_le q (.ofReal p))
+  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨hP1⟩
+  obtain ⟨ψ, hψ, hPr, hψn⟩ := exists_isRieszProj_eLpNorm_eq (p := .ofReal p) (q := q)
+    ENNReal.ofReal_ne_top hφ
+  obtain ⟨M, hM, -, hD, h1⟩ := hext.ae_eq_dualFun hp hφ hφ0 hψ hPr hψn
+  set κ := (dualNorm (.ofReal p) φ).toReal / M ^ (p - 1)
+  have hκ0 : 0 < κ := div_pos hD (by positivity)
+  refine ⟨κ⁻¹, inv_pos.2 hκ0, hGi,
+    (memLp_of_isAnalyticPoly hφ 1 |>.const_mul _).integrable le_rfl,
+    fun α ↦ ?_⟩
+  have hc : mFourierCoeff ψ α = κ * mFourierCoeff (dualFun p g) α := by
+    rw [mFourierCoeff_congr_haarTorus h1]
+    exact UnitAddTorus.mFourierCoeff_smul (κ : ℂ) (dualFun p g) α
+  have hCφ : mFourierCoeff (fun t ↦ ((κ⁻¹ : ℝ) : ℂ) * φ t) α =
+      ((κ⁻¹ : ℝ) : ℂ) * mFourierCoeff φ α :=
+    UnitAddTorus.mFourierCoeff_smul ((κ⁻¹ : ℝ) : ℂ) φ α
+  rw [hCφ, hPr.coeff_eq]
+  split_ifs
+  · rw [hc, Complex.ofReal_inv, inv_mul_cancel_left₀]
+    exact_mod_cast hκ0.ne'
+  · rw [mul_zero]
+
+/-- The implication (6) ⟹ (5). -/
+private theorem isExtremal_of_isRieszProj_dualFun {p C : ℝ} (hp : 1 ≤ p) (hφ : IsAnalyticPoly φ)
+    (hg : MemHardy (.ofReal p) g) (hg0 : ¬ g =ᵐ[haarTorus] 0) (hC : 0 < C)
+    (hPr : IsRieszProj (dualFun p g) (fun t ↦ C * φ t)) : IsExtremal (.ofReal p) φ g := by
+  have hP1 : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.2 hp
+  obtain ⟨N, hN, hgN, hI⟩ := norm_data hp hg.memLp hg0
+  obtain ⟨q, hq, hG, hGn⟩ := exists_holderConjugate_dualFun hp hg.memLp
+    (fun _ ↦ hg.ae_ne_zero hP1 hg0) hN hgN
+  have hCφm : MemLp (fun t ↦ (C : ℂ) * φ t) q haarTorus :=
+    (memLp_of_isAnalyticPoly hφ q).const_mul _
+  have hpair : ∀ f, MemHardy (.ofReal p) f → pairing f (dualFun p g) = C * pairing f φ := by
+    intro f hf
+    rw [hf.pairing_eq_of_isRieszProj ENNReal.ofReal_ne_top hG hCφm hPr, pairing, pairing,
+      ← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun t ↦ ?_)
+    simp only [map_mul, Complex.conj_ofReal, mul_left_comm]
+  have hgφ : pairing g φ = ((N ^ p / C : ℝ) : ℂ) := by
+    have h1 : pairing g (dualFun p g) = (N ^ p : ℝ) := by
+      rw [← hI, ← integral_complex_ofReal]
+      exact integral_congr_ae (.of_forall fun t ↦
+        mul_conj_dualFun (zero_lt_one.trans_le hp).ne' t)
+    rw [hpair g hg] at h1
+    rw [Complex.ofReal_div, ← h1, mul_div_cancel_left₀]
+    exact_mod_cast hC.ne'
+  have hpos : 0 ≤ N ^ p / C := by positivity
+  have hquot : ‖pairing g φ‖ₑ / eLpNorm g (.ofReal p) haarTorus = .ofReal (N ^ (p - 1) / C) := by
+    rw [hgφ, ← ofReal_norm, Complex.norm_of_nonneg hpos, hgN, ← ENNReal.ofReal_div_of_pos hN,
+      Real.rpow_sub_one hN.ne', div_right_comm]
+  refine ⟨hg, hg0, by rw [hgφ, Complex.norm_of_nonneg hpos],
+    le_antisymm (iSup₂_le fun f hf ↦ ?_) (le_dualNorm hg φ)⟩
+  rw [hquot]
+  refine ENNReal.div_le_of_le_mul ?_
+  have h1 := eNorm_pairing_le_mul (p := .ofReal p) (q := q) hf.memLp.aestronglyMeasurable
+    hG.aestronglyMeasurable
+  rw [hpair f hf, hGn, eNorm_mul] at h1
+  have hCe : ‖(C : ℂ)‖ₑ = .ofReal C := by
+    rw [← ofReal_norm, Complex.norm_of_nonneg hC.le]
+  have hC0 : ENNReal.ofReal C ≠ 0 := (ENNReal.ofReal_pos.2 hC).ne'
+  rw [hCe, mul_comm (eLpNorm f _ _)] at h1
+  rw [ENNReal.ofReal_div_of_pos hC, ENNReal.div_eq_inv_mul, mul_assoc,
+    ← ENNReal.mul_le_iff_le_inv hC0 ENNReal.ofReal_ne_top]
+  exact h1
+
 /-- **(5) and (6) are equivalent.** Let `φ ≠ 0` be an analytic polynomial, `1 ≤ p < ∞`, and
 `g ≠ 0` in `H^p(𝕋²)`. Then `g` is extremal in (5) if and only if `P(|g|^{p-2} g) = C φ` for a
 constant `C > 0`. -/
@@ -743,71 +746,7 @@ theorem isExtremal_iff {p : ℝ} (hp : 1 ≤ p) (hφ : IsAnalyticPoly φ) (hφ0 
     (hg : MemHardy (.ofReal p) g) (hg0 : ¬ g =ᵐ[haarTorus] 0) :
     IsExtremal (.ofReal p) φ g ↔
       ∃ C : ℝ, 0 < C ∧ IsRieszProj (fun t ↦ (‖g t‖ ^ (p - 2) : ℝ) * g t) (fun t ↦ C * φ t) := by
-  change _ ↔ ∃ C : ℝ, 0 < C ∧ IsRieszProj (dualFun p g) (fun t ↦ C * φ t)
-  have hP1 : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.2 hp
-  obtain ⟨N, hN, hgN, hI⟩ := norm_data hp hg.memLp hg0
-  obtain ⟨q, hq, hG, hGn⟩ := exists_holderConjugate_dualFun hp hg.memLp
-    (fun _ ↦ hg.ae_ne_zero hP1 hg0) hN hgN
-  have hGi : Integrable (dualFun p g) haarTorus :=
-    hG.integrable (ENNReal.HolderConjugate.one_le q (.ofReal p))
-  have hCφ : ∀ (C : ℝ) (α : Fin 2 → ℤ),
-      mFourierCoeff (fun t ↦ (C : ℂ) * φ t) α = C * mFourierCoeff φ α := fun C α ↦ by
-    simp only [coeff_def, mul_left_comm _ (C : ℂ)]
-    rw [integral_const_mul]
-  have hCφm : ∀ C : ℝ, MemLp (fun t ↦ (C : ℂ) * φ t) q haarTorus := fun C ↦
-    (memLp_of_isAnalyticPoly hφ q).const_mul _
-  constructor
-  · intro hext
-    have : Fact (1 ≤ ENNReal.ofReal p) := ⟨hP1⟩
-    obtain ⟨ψ, hψ, hPr, hψn⟩ := exists_isRieszProj_eLpNorm_eq (p := .ofReal p) (q := q)
-      ENNReal.ofReal_ne_top hφ
-    obtain ⟨M, hM, -, hD, h1⟩ := hext.ae_eq_dualFun hp hφ hφ0 hψ hPr hψn
-    set κ := (dualNorm (.ofReal p) φ).toReal / M ^ (p - 1)
-    have hκ0 : 0 < κ := div_pos hD (by positivity)
-    refine ⟨κ⁻¹, inv_pos.2 hκ0, hGi, 
-      (memLp_of_isAnalyticPoly hφ 1 |>.const_mul _).integrable le_rfl,
-      fun α ↦ ?_⟩
-    have hc : mFourierCoeff ψ α = κ * mFourierCoeff (dualFun p g) α := by
-      rw [coeff_congr h1]
-      simp only [coeff_def, mul_left_comm _ (κ : ℂ)]
-      rw [integral_const_mul]
-    rw [hCφ, hPr.coeff_eq]
-    split_ifs
-    · rw [hc, Complex.ofReal_inv, inv_mul_cancel_left₀]
-      exact_mod_cast hκ0.ne'
-    · rw [mul_zero]
-  · rintro ⟨C, hC, hPr⟩
-    have hpair : ∀ f, MemHardy (.ofReal p) f → pairing f (dualFun p g) = C * pairing f φ := by
-      intro f hf
-      rw [hf.pairing_eq_of_isRieszProj ENNReal.ofReal_ne_top hG (hCφm C) hPr, pairing, pairing,
-        ← integral_const_mul]
-      refine integral_congr_ae (.of_forall fun t ↦ ?_)
-      simp only [map_mul, Complex.conj_ofReal, mul_left_comm]
-    have hgφ : pairing g φ = ((N ^ p / C : ℝ) : ℂ) := by
-      have h1 : pairing g (dualFun p g) = (N ^ p : ℝ) := by
-        rw [← hI, ← integral_complex_ofReal]
-        exact integral_congr_ae (.of_forall fun t ↦
-          mul_conj_dualFun (zero_lt_one.trans_le hp).ne' t)
-      rw [hpair g hg] at h1
-      rw [Complex.ofReal_div, ← h1, mul_div_cancel_left₀]
-      exact_mod_cast hC.ne'
-    have hpos : 0 ≤ N ^ p / C := by positivity
-    have hquot : ‖pairing g φ‖ₑ / eLpNorm g (.ofReal p) haarTorus = .ofReal (N ^ (p - 1) / C) := by
-      rw [hgφ, ← ofReal_norm, Complex.norm_of_nonneg hpos, hgN, ← ENNReal.ofReal_div_of_pos hN,
-        Real.rpow_sub_one hN.ne', div_right_comm]
-    refine ⟨hg, hg0, by rw [hgφ, Complex.norm_of_nonneg hpos],
-      le_antisymm (iSup₂_le fun f hf ↦ ?_) (le_dualNorm hg φ)⟩
-    rw [hquot]
-    refine ENNReal.div_le_of_le_mul ?_
-    have h1 := eNorm_pairing_le_mul (p := .ofReal p) (q := q) hf.memLp.aestronglyMeasurable
-      hG.aestronglyMeasurable
-    rw [hpair f hf, hGn, eNorm_mul] at h1
-    have hCe : ‖(C : ℂ)‖ₑ = .ofReal C := by
-      rw [← ofReal_norm, Complex.norm_of_nonneg hC.le]
-    have hC0 : ENNReal.ofReal C ≠ 0 := (ENNReal.ofReal_pos.2 hC).ne'
-    rw [hCe, mul_comm (eLpNorm f _ _)] at h1
-    rw [ENNReal.ofReal_div_of_pos hC, ENNReal.div_eq_inv_mul, mul_assoc,
-      ← ENNReal.mul_le_iff_le_inv hC0 ENNReal.ofReal_ne_top]
-    exact h1
+  refine ⟨fun hext ↦ hext.exists_isRieszProj_dualFun hp hφ hφ0, fun ⟨C, hC, hPr⟩ ↦ ?_⟩
+  exact isExtremal_of_isRieszProj_dualFun hp hφ hg hg0 hC hPr
 
 end SchwarzConverse

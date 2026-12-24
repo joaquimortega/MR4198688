@@ -4,17 +4,19 @@ Source: `literature/2021JMAA.pdf` (authoritative). The TeX (arXiv 2011.10967v2) 
 
 | Document | Lean modules (`SchwarzConverse/`) | Part of the paper |
 |---|---|---|
-| `A_torus_duality.md` | `Defs`, `Torus`, `Fejer`, `Vanishing`, `Duality`, `Linear` | Section 1 (notation), Section 2 up to (7), (23) |
+| `A_torus_duality.md` | `Defs`, `Basic`, `Torus`, `Fejer`, `Vanishing`, `Duality`, `Linear` | Section 1 (notation), Section 2 up to (7), (23) |
 | `B_lemmas.md` | `Binomial`, `Flip` | Lemmas 4, 5, 6, (8)–(10), (19) |
 | `C_fractions.md` | `FirstFraction`, `SecondFraction` | Lemmas 7, 8, (12)–(17), (20), the remark on `F` |
-| `D_main.md` | `Main`, `Sharpness` | Theorem 3, (21), (22), (25), the end of Section 3 |
-| `E_harmonic.md` | `Harmonic` | Theorems 1 and 2, (1), (2), the remark on `Arg` |
+| `D_main.md` | `Main`, `TestFunction`, `Sharpness` | Theorem 3, (21), (22), (25), the end of Section 3 |
+| `E_harmonic.md` | `HarmonicExtension`, `Harmonic` | Theorems 1 and 2, (1), (2), the remark on `Arg` |
 
 ```
-Defs → Torus → Fejer, Vanishing → Duality → Linear → Flip
+Defs → Basic → Torus → Fejer, Vanishing → Duality → Linear → Flip
        Torus → Binomial → FirstFraction
 Defs → SecondFraction
 Flip, FirstFraction, SecondFraction → Main → Sharpness
+Duality → TestFunction → Sharpness
+Basic → HarmonicExtension → Harmonic
 Main → Harmonic
 ```
 

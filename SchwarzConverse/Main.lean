@@ -20,13 +20,17 @@ public section
 
 namespace SchwarzConverse
 
+/-- `F` is positive. -/
+private theorem polyF_pos (t : ℝ) : 0 < polyF t := by
+  unfold polyF
+  positivity
+
 /-- The estimates (21) in real numbers: `x ↦ (1 + 4x + x²)^{3/4} / (1 + 2x) / F(y(x))` lies
 between its values at `0` and `1`. -/
 private theorem quotient_mem_Icc {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
     (1 + 4 * x + x ^ 2) ^ (3 / 4 : ℝ) / (1 + 2 * x) / polyF (yOf x) ∈
       Icc ((1 + 4 * 0 + 0 ^ 2) ^ (3 / 4 : ℝ) / (1 + 2 * 0) / polyF (yOf 0))
         ((1 + 4 * 1 + 1 ^ 2) ^ (3 / 4 : ℝ) / (1 + 2 * 1) / polyF (yOf 1)) := by
-  have hF : ∀ t : ℝ, 0 < polyF t := fun t ↦ by unfold polyF; positivity
   have key : ∀ t : ℝ, 0 ≤ t →
       0 ≤ (1 + 4 * t + t ^ 2) ^ (3 / 4 : ℝ) / (1 + 2 * t) / polyF (yOf t) ∧
       ((1 + 4 * t + t ^ 2) ^ (3 / 4 : ℝ) / (1 + 2 * t) / polyF (yOf t)) ^ 4 =
@@ -34,7 +38,7 @@ private theorem quotient_mem_Icc {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
     intro t ht
     have h0 : (0 : ℝ) ≤ 1 + 4 * t + t ^ 2 := by positivity
     have h1 : (0 : ℝ) < 1 + 2 * t := by positivity
-    have h2 := hF (yOf t)
+    have h2 := polyF_pos (yOf t)
     refine ⟨div_nonneg (div_nonneg (Real.rpow_nonneg h0 _) h1.le) h2.le, ?_⟩
     have h3 : ((1 + 4 * t + t ^ 2) ^ (3 / 4 : ℝ)) ^ 4 = (1 + 4 * t + t ^ 2) ^ 3 := by
       rw [← Real.rpow_natCast, ← Real.rpow_mul h0]
@@ -57,12 +61,7 @@ private theorem quotient_mem_Icc {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
 private theorem dualNorm_four_div_eq {x : ℝ} (hx : 0 ≤ x) :
     dualNorm 4 (linForm 1 (yOf x)) / .ofReal (polyF (yOf x)) =
       .ofReal ((1 + 4 * x + x ^ 2) ^ (3 / 4 : ℝ) / (1 + 2 * x) / polyF (yOf x)) := by
-  have hF : 0 < polyF (yOf x) := by unfold polyF; positivity
-  rw [dualNorm_four_yOf hx, ← ENNReal.ofReal_div_of_pos hF]
-
-private theorem yOf_zero : yOf 0 = 0 := by simp [yOf]
-
-private theorem yOf_one : yOf 1 = 1 := by norm_num [yOf]
+  rw [dualNorm_four_yOf hx, ← ENNReal.ofReal_div_of_pos (polyF_pos _)]
 
 /-- The estimates (21), with the norms of `(H⁴)*`. -/
 theorem dualNorm_four_div_mem_Icc {y : ℝ} (hy : y ∈ Icc (0 : ℝ) 1) :
@@ -101,11 +100,9 @@ private theorem dualNorm_four_div_eLpNorm_mem_Icc {y : ℝ} (hy : y ∈ Icc (0 :
       Icc 1 (.ofReal (π / (2 * 6 ^ (1 / 4 : ℝ)))) := by
   obtain ⟨x, hx, rfl⟩ := bijOn_yOf.surjOn hy
   set N : ℝ → ℝ := fun t ↦ (eLpNorm (linForm 1 t) 1 haarTorus).toReal with hN
-  have htop : ∀ t : ℝ, eLpNorm (linForm 1 t) 1 haarTorus ≠ ∞ := fun t ↦
-    ((memHardy_linForm 1 1 t).memLp).eLpNorm_ne_top
+  have htop (t : ℝ) : eLpNorm (linForm 1 t) 1 haarTorus ≠ ∞ := eLpNorm_linForm_ne_top _ _ _
   have hpos : ∀ t : ℝ, 0 < N t := fun t ↦ ENNReal.toReal_pos
     (eLpNorm_linForm_ne_zero one_ne_zero (by simp)) (htop t)
-  have hF : ∀ t : ℝ, 0 < polyF t := fun t ↦ by unfold polyF; positivity
   have hN0 : N 0 = 1 := by simp [hN, eLpNorm_one_linForm_one_zero]
   have hN1 : N 1 = 4 / π := by
     have := Real.pi_pos
@@ -119,7 +116,7 @@ private theorem dualNorm_four_div_eLpNorm_mem_Icc {y : ℝ} (hy : y ∈ Icc (0 :
     positivity
   have e : dualNorm 4 (linForm 1 (yOf x)) / eLpNorm (linForm 1 (yOf x)) 1 haarTorus =
       .ofReal (A / polyF (yOf x) * (polyF (yOf x) / N (yOf x))) := by
-    rw [div_mul_div_cancel₀ (hF _).ne', ENNReal.ofReal_div_of_pos (hpos _),
+    rw [div_mul_div_cancel₀ (polyF_pos _).ne', ENNReal.ofReal_div_of_pos (hpos _),
       dualNorm_four_yOf hx.1, hN, ENNReal.ofReal_toReal (htop _), hA]
   have hlo : (1 + 4 * 0 + 0 ^ 2 : ℝ) ^ (3 / 4 : ℝ) / (1 + 2 * 0) / polyF 0 * (polyF 0 / N 0)
       = 1 := by
@@ -127,14 +124,14 @@ private theorem dualNorm_four_div_eLpNorm_mem_Icc {y : ℝ} (hy : y ∈ Icc (0 :
     norm_num [polyF]
   have hhi : (1 + 4 * 1 + 1 ^ 2 : ℝ) ^ (3 / 4 : ℝ) / (1 + 2 * 1) / polyF 1 * (polyF 1 / N 1) =
       π / (2 * 6 ^ (1 / 4 : ℝ)) := by
-    rw [div_mul_div_cancel₀ (hF _).ne', hN1, ← upperConst_eq]
+    rw [div_mul_div_cancel₀ (polyF_pos _).ne', hN1, ← upperConst_eq]
     norm_num
   rw [e, ← ENNReal.ofReal_one]
   refine ⟨ENNReal.ofReal_le_ofReal ?_, ENNReal.ofReal_le_ofReal ?_⟩
-  · exact hlo.symm.trans_le
-      (mul_le_mul h.1 h17.1 (div_nonneg (hF _).le (hpos _).le) (div_nonneg hA0 (hF _).le))
-  · exact (mul_le_mul h.2 h17.2 (div_nonneg (hF _).le (hpos _).le)
-      (le_trans (div_nonneg hA0 (hF _).le) h.2)).trans_eq hhi
+  · exact hlo.symm.trans_le (mul_le_mul h.1 h17.1
+      (div_nonneg (polyF_pos _).le (hpos _).le) (div_nonneg hA0 (polyF_pos _).le))
+  · exact (mul_le_mul h.2 h17.2 (div_nonneg (polyF_pos _).le (hpos _).le)
+      (le_trans (div_nonneg hA0 (polyF_pos _).le) h.2)).trans_eq hhi
 
 /-- **Theorem 3**, the estimates (3). -/
 theorem theorem3 {c₁ c₂ : ℂ} (hc : (c₁, c₂) ≠ (0, 0)) :

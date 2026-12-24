@@ -43,6 +43,7 @@ private noncomputable def toPoly : List ℤ → ℝ[X]
   | [] => 0
   | a :: l => C (a : ℝ) + X * toPoly l
 
+/-- `addL` is the sum of polynomials. -/
 private lemma toPoly_addL (l m : List ℤ) : toPoly (addL l m) = toPoly l + toPoly m := by
   induction l generalizing m with
   | nil => simp [addL, toPoly]
@@ -50,12 +51,14 @@ private lemma toPoly_addL (l m : List ℤ) : toPoly (addL l m) = toPoly l + toPo
     | nil => simp [addL, toPoly]
     | cons b m => simp only [addL, toPoly, ih, Int.cast_add, C_add]; ring
 
+/-- Multiplying the list by `c` multiplies the polynomial by `c`. -/
 private lemma toPoly_map_mul (c : ℤ) (l : List ℤ) :
     toPoly (l.map (c * ·)) = C (c : ℝ) * toPoly l := by
   induction l with
   | nil => simp [toPoly]
   | cons a l ih => simp only [List.map_cons, toPoly, ih, Int.cast_mul, C_mul]; ring
 
+/-- `mulL` is the product of polynomials. -/
 private lemma toPoly_mulL (l m : List ℤ) : toPoly (mulL l m) = toPoly l * toPoly m := by
   induction l with
   | nil => simp [mulL, toPoly]
@@ -63,11 +66,13 @@ private lemma toPoly_mulL (l m : List ℤ) : toPoly (mulL l m) = toPoly l * toPo
     simp only [mulL, toPoly_addL, toPoly_map_mul, toPoly, ih, Int.cast_zero, C_0]
     ring
 
+/-- `powL` is the power of a polynomial. -/
 private lemma toPoly_powL (l : List ℤ) (n : ℕ) : toPoly (powL l n) = toPoly l ^ n := by
   induction n with
   | zero => simp [powL, toPoly]
   | succ n ih => rw [powL, toPoly_mulL, ih, pow_succ']
 
+/-- The coefficients of `toPoly l` are the entries of `l`. -/
 private lemma coeff_toPoly (l : List ℤ) (k : ℕ) : (toPoly l).coeff k = (l.getD k 0 : ℤ) := by
   induction l generalizing k with
   | nil => simp [toPoly]
@@ -75,6 +80,7 @@ private lemma coeff_toPoly (l : List ℤ) (k : ℕ) : (toPoly l).coeff k = (l.ge
     | zero => simp [toPoly]
     | succ k => rw [toPoly, coeff_add, coeff_C_succ, zero_add, coeff_X_mul, ih, List.getD_cons_succ]
 
+/-- The degree of `toPoly l` is the last index of `l` if the last entry is not zero. -/
 private lemma natDegree_toPoly {l : List ℤ} {n : ℕ} (h : l.length = n + 1)
     (h' : l.getD n 0 ≠ 0) : (toPoly l).natDegree = n := by
   refine natDegree_eq_of_le_of_coeff_ne_zero (natDegree_le_iff_coeff_eq_zero.2 fun k hk ↦ ?_) ?_
@@ -128,12 +134,14 @@ private def coeffs₂ : List ℤ :=
    -498620311535443200, -38726461691562048, -2792909635899084, -181758095762208, -10740728827872,
    -592671875766, -29668258496, -1283755616, -49292060, -1723600, -46000, -625]
 
+/-- `coeffsP` are the coefficients of `P`. -/
 private lemma eval_coeffsP (x : ℝ) : (toPoly coeffsP).eval x = polyP x := by
   simp only [coeffsP, toPoly_mulL, toPoly_powL, toPoly, polyP, eval_mul, eval_pow, eval_add,
     eval_C, eval_X, eval_zero]
   push_cast
   ring
 
+/-- The fourth power of `coeffsq` gives `768⁴ Q`. -/
 private lemma eval_coeffsQ {x : ℝ} (hx : 0 ≤ x) :
     (toPoly (powL coeffsq 4)).eval x = 768 ^ 4 * polyQ x := by
   have h2 : yOf x ^ 2 = x * ((2 + x) / (1 + 2 * x)) ^ 2 := by
@@ -149,15 +157,20 @@ private lemma eval_coeffsQ {x : ℝ} (hx : 0 ≤ x) :
   rw [toPoly_powL, eval_pow, h, polyQ]
   ring
 
+/-- The coefficients of `768⁴ (P - Q)` are `coeffs₂`; checked by the kernel. -/
 private lemma identity₂ : addL (coeffsP.map (768 ^ 4 * ·)) ((powL coeffsq 4).map (-1 * ·)) =
     coeffs₂ := by decide +kernel
 
+/-- The coefficients of `768⁴ (P(1) Q - Q(1) P)` are those of `(1 - x)²` times `coeffs₁`;
+checked by the kernel. -/
 private lemma identity₁ : addL ((powL coeffsq 4).map (4941387170271576 * ·))
     (coeffsP.map (-1709166822034125095782560000 * ·)) = mulL [1, -2, 1] coeffs₁ := by
   decide +kernel
 
+/-- The value `P(1)`. -/
 private lemma polyP_one : polyP 1 = 4941387170271576 := by norm_num [polyP]
 
+/-- The value `768⁴ Q(1)`. -/
 private lemma polyQ_one : 768 ^ 4 * polyQ 1 = 1709166822034125095782560000 := by
   norm_num [polyQ, polyF, yOf]
 
@@ -207,6 +220,7 @@ theorem exists_polynomial_R₂ : ∃ R : ℝ[X], R.natDegree = 48 ∧ (∀ k < 3
   · rw [← key 1 zero_le_one, polyP_one]
     linarith [polyQ_one]
 
+/-- `Q(x) > 0` for `x ≥ 0`. -/
 private lemma polyQ_pos (x : ℝ) (hx : 0 ≤ x) : 0 < polyQ x := by
   rw [polyQ, polyF]
   positivity
